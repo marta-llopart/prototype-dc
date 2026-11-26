@@ -232,6 +232,7 @@ img { display: block; }
 .flyer-card__img img { width: 100%; height: 100%; object-fit: contain; }
 .flyer-card__txt { display: flex; flex-direction: column; gap: var(--spacing-xs); padding: var(--spacing-md); }
 .flyer-card__retailer { display: flex; align-items: center; gap: 4px; font: var(--text-sm-bold); }
+.flyer-card__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .flyer-card__meta {
   display: flex; align-items: center; justify-content: space-between; min-height: 20px;
   font: var(--text-xs); color: var(--color-content-subdued);
@@ -765,3 +766,14 @@ img { display: block; }
 }
 .text-field::placeholder { color: var(--color-content-input-text-default); opacity: 1; }
 .text-field:focus { border-color: var(--color-content-default); }
+
+/* =========================================================
+   SWIPE HINT — carouselSwipe (Figma 36:2111): aviso encima del carrusel
+   ========================================================= */
+.carousel-wrap { position: relative; }
+.swipe-hint {
+  position: absolute; left: 92px; top: 27px; width: 174px; height: 100px;
+  pointer-events: none; z-index: 2; transition: opacity .25s;
+}
+.swipe-hint--rows { top: 170px; } /* entre las dos filas */
+.swipe-hint.is-hidden { opacity: 0; }

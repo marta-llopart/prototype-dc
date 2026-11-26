@@ -16,8 +16,8 @@ const IMG = {
 };
 
 // Pestañas de categoría (carouselTabCategories)
-const categorieTabs = ["Featured", "Supermarkets", "Discount Stores", "Electronics", "Home & Personal Care",
-  "Home Improvement", "Furniture", "Automotive", "Health & Wellness", "Baby & Toys", "Pets",
+const categorieTabs = ["Featured", "Supermarkets", "Discount", "Electronics", "Home & Personal Care",
+  "DIY", "Furniture", "Automotive", "Health & Wellness", "Baby & Toys", "Pets",
   "Sports & Fashion", "Banking & Insurance", "Travel", "Restaurants", "Services"];
 
 // Stories (carouselStories): nombre del retailer, logo y estado
@@ -41,35 +41,92 @@ const favoriti = [
   { img: "img/flyer-fav-coop-3.jpg",  logo: "img/logos/coop.png", retailer: "Coop", distanza: "1.5 km", tag: null },
 ];
 
-// Secciones de la Home, en el mismo orden que el diseño de Figma
+// Un folleto con todos sus datos: imagen, retailer, distancia, etiqueta y logo
+// (tag: "nuovo" | "arrivo" | "scade" | "scade5" | null)
+const H = n => `img/home/${n}.jpg`;                 // folletos nuevos de la Home
+const LG = n => `img/home/logo-${n}.png`;           // logos nuevos de la Home
+const LOGOS = { unieuro: "img/logos/unieuro.png", lidl: "img/logos/lidl.png", coop: "img/logos/coop.png", pam: "img/logos/pam.png" };
+const fc = (img, retailer = "Retailer", distanza = "978 m", tag = "nuovo", logo = null) => ({ img, retailer, distanza, tag, logo });
+
+// Secciones de la Home, en el mismo orden que el diseño de Figma (HOME (EN), 36:2056)
+// swipe: true = muestra el aviso "Swipe" encima del carrusel hasta que se desliza
 const sezioni = [
   // Figma 46:4888 — "Your favourites". "Discover more" lleva a la página Favorites
   { tipo: "carousel", titolo: "Your favorites", icono: "heartFill", link: "Discover more", goto: "favorites",
     items: favoriti },
 
-  { tipo: "grid", items: Array.from({ length: 20 }, (_, i) => i === 5 ? { pub: true } : f(IMG.unieuro)) },
+  // Figma 36:2080 — rejilla de 2 columnas (el anuncio nativo va en la posición 6)
+  { tipo: "grid", items: [
+    fc(H("g-unieuro"), "Unieuro", "978 m", "nuovo", LOGOS.unieuro),
+    fc(H("g-aldi"), "Aldi", "2.6 km", null, LG("aldi")),
+    fc(H("g-lidl"), "Lidl", "1.9 km", "nuovo", LOGOS.lidl),
+    fc(H("g-kik"), "Kik", "7.8 km", null, LG("kik")),
+    fc(H("g-pampers"), "Pampers", "740 m", null, LG("pampers")),
+    { pub: true },
+    fc(H("g-penny"), "Penny", "1.8 km", null, LG("penny")),
+    fc(H("g-eurospin"), "Eurospin", "4.7 km", null, LG("eurospin")),
+    fc(H("g-pam"), "Pam", "1.4 km", null, LOGOS.pam),
+    fc(H("g-penny2"), "Penny", "1.8 km", "nuovo", LG("penny")),
+    fc(H("g-conad"), "Conad", "3.4 km", "scade5", LG("conad")),
+    fc(H("g-sigma"), "Sigma", "1.8 km", null, LG("sigma")),
+    fc(H("g-coop"), "Coop", "423 m", "nuovo", LOGOS.coop),
+    fc(H("g-trony"), "Trony", "600 m", "nuovo", LG("trony")),
+  ] },
 
-  { tipo: "carousel2", titolo: "Most popular this week",
-    items: Array.from({ length: 8 }, () => f(IMG.unieuro)) },
+  // Figma 36:2101 — dos filas
+  { tipo: "carousel2", titolo: "Most read this week", swipe: true,
+    items: Array.from({ length: 10 }, () => fc(IMG.unieuro)) },
 
-  { tipo: "carousel", titolo: "Flyer carousel title lorem ipsum", items: Array.from({ length: 5 }, () => f(IMG.unieuro)) },
-  { tipo: "carousel", titolo: "Flyer carousel title lorem ipsum", items: Array.from({ length: 5 }, () => f(IMG.unieuro)) },
-  { tipo: "carousel", titolo: "Flyer carousel title lorem ipsum", items: Array.from({ length: 5 }, () => f(IMG.unieuro)) },
+  // Figma 36:2112
+  { tipo: "carousel", titolo: "Black Friday", swipe: true,
+    items: [
+      fc(H("bf-unieuro"), "Unieuro", "618 m", null, LOGOS.unieuro),
+      fc(H("bf-mediaworld"), "MediaWorld", "2.5 km", "nuovo", LG("mediaworld")),
+      fc(H("bf-medimarket"), "Medi - Market", "558 m", null, LG("medimarket")),
+      fc(H("bf-md"), "MD", "3.1 km", null, LG("md")),
+    ] },
 
-  { tipo: "carousel", titolo: "Sneak peek deals", link: "See more",
-    items: [f(IMG.unieuro), f(IMG.unieuro), f(IMG.unieuro, "arrivo"), f(IMG.unieuro), f(IMG.unieuro)] },
+  // Figma 36:2119
+  { tipo: "carousel", titolo: "Flyers for your shopping", swipe: true,
+    items: Array.from({ length: 4 }, () => fc(IMG.unieuro)) },
 
-  { tipo: "offerte", titolo: "Your deals" },
+  // Figma 36:2126
+  { tipo: "carousel", titolo: "Top tech deals", swipe: true,
+    items: [
+      fc(H("bf-unieuro"), "Unieuro", "618 m", null, LOGOS.unieuro),
+      fc(H("tt-expert"), "Expert", "675 m", "nuovo"),
+      fc(H("tt-unieuro2"), "Unieuro", "618 m", null, LOGOS.unieuro),
+      fc(H("tt-trony"), "Trony", "978 m", "nuovo", LG("trony")),
+    ] },
 
+  // Figma 36:2133
+  { tipo: "carousel", titolo: "Sneak peek offers", link: "Learn more",
+    items: [fc(IMG.unieuro, "Retailer", "978 m", "arrivo"), fc(IMG.unieuro), fc(IMG.unieuro), fc(IMG.unieuro)] },
+
+  // Figma 36:2139
+  { tipo: "offerte", titolo: "Your offers" },
+
+  // Figma 36:2145
   { tipo: "negozi", titolo: "Stores near you",
-    items: Array.from({ length: 9 }, (_, i) => ({ nome: "Retailer Name", distanza: "3.2 km", map: i % 2 ? IMG.map2 : IMG.map1 })) },
+    items: [
+      ["Unieuro", "1.7 km"], ["MediaWorld", "3.2 km"], ["Penny", "1.4 km"], ["Tecnomat", "5.2 km"], ["Bimbo Store", "4.1 km"],
+      ["Pam", "3.3 km"], ["Euronics", "2.6 km"], ["Leroy Merlin", "5.3 km"], ["Arcaplanet", "3.3 km"],
+    ].map(([nome, distanza], i) => ({ nome, distanza, map: H("map-" + i), logo: LG("store-" + i) })) },
 
+  // Figma 36:2148
   { tipo: "carousel", titolo: "New products to try",
-    items: [f(IMG.loacker, "nuovo", "Brand"), f(IMG.adventuros, null, "Brand"), f(IMG.loacker, "nuovo", "Brand"), f(IMG.adventuros, null, "Brand")] },
+    items: [
+      fc(H("np-bahlsen"), "Bahlsen", "250 m", "nuovo", LG("bahlsen")),
+      fc(H("np-vitalis"), "Vitalis", "1.2 km", null, LG("vitalis")),
+      fc(H("np-foxy"), "Foxy", "728 m", "nuovo", LG("foxy")),
+      fc(H("np-voiello"), "Voiello", "2.4 km", "nuovo", LG("voiello")),
+      fc(H("np-muumuu"), "Muu Muu", "280 m", "nuovo", LG("muumuu")),
+    ] },
 
+  // Figma 36:2156
   { tipo: "categorie", titolo: "Explore categories",
-    items: [["iperSuper", "Supermarkets"], ["discount", "Discount Stores"], ["elettronica", "Electronics"],
-            ["curaCasaCorpo", "Home & Personal Care"], ["bricolage", "Home Improvement"], ["arredamento", "Furniture"]] },
+    items: [["iperSuper", "Supermarkets"], ["discount", "Discount"], ["elettronica", "Electronics"],
+            ["curaCasaCorpo", "Home & Personal Care"], ["bricolage", "DIY"], ["arredamento", "Furniture"]] },
 ];
 
 // =========================================================
@@ -79,6 +136,7 @@ const TAGS = {
   nuovo:  '<span class="tag tag--green">New</span>',
   arrivo: '<span class="tag tag--purple">Coming soon</span>',
   scade:  '<span class="tag tag--orange">-2 days</span>',
+  scade5: '<span class="tag tag--orange">-5 days</span>',
 };
 
 // flyerCard — size "small" (132) o "default" (164)
@@ -86,7 +144,7 @@ const flyerCard = (x, size = "small") => `
   <article class="flyer-card ${size === "small" ? "flyer-card--small" : ""}">
     <div class="flyer-card__img"><img src="${x.img}" alt="${x.retailer} flyer"></div>
     <div class="flyer-card__txt">
-      <div class="flyer-card__retailer"><span class="thumb"><img src="${x.logo || IMG.logo}" alt=""></span>${x.retailer}</div>
+      <div class="flyer-card__retailer"><span class="thumb"><img src="${x.logo || IMG.logo}" alt=""></span><span class="flyer-card__name">${x.retailer}</span></div>
       <div class="flyer-card__meta">${x.distanza}${x.tag ? (size === "small" ? TAGS[x.tag] : TAGS[x.tag].replace('tag ', 'tag tag--md ')) : ""}</div>
     </div>
   </article>`;
@@ -108,7 +166,7 @@ const pubNative = () => `
 const storeCard = n => `
   <article class="store-card">
     <div class="store-card__map"><img src="${n.map}" alt=""></div>
-    <div class="store-card__pin"><img src="${IMG.logo}" alt=""></div>
+    <div class="store-card__pin"><img src="${n.logo || IMG.logo}" alt=""></div>
     <div class="store-card__txt">
       <div class="store-card__name">${n.nome}</div>
       <div class="store-card__dist">${n.distanza}</div>
@@ -130,6 +188,9 @@ const sectionTitle = s => `
     ${s.link ? `<a class="btn btn--ghost btn--small" href="#" ${s.goto ? `data-goto="${s.goto}"` : ""}>${s.link}</a>` : ""}
   </div>`;
 
+// Aviso "Swipe" (Figma carouselSwipe, 36:2111): encima del carrusel hasta que se desliza o se toca
+const swipeHint = (s, rows) => s.swipe ? `<img class="swipe-hint ${rows ? "swipe-hint--rows" : ""}" src="img/home/swipe-hint.svg" alt="">` : "";
+
 const BOLT = '<svg class="story__bolt" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#83BE3E" stroke="#E4F1D5" stroke-width="2"/><path d="M5.78 9.7l4.96-5.35c.35-.37.97-.05.86.45l-.9 4.05c-.07.31.17.61.49.61h2.56c.45 0 .67.55.34.86l-5.5 5.19c-.39.36-1-.05-.81-.54l1.42-3.76c.12-.33-.12-.68-.47-.68H6.15c-.44 0-.66-.52-.37-.84Z" fill="#fff"/></svg>';
 
 // =========================================================
@@ -147,9 +208,9 @@ document.getElementById("stories").innerHTML = stories.map(st => `
 document.getElementById("sections").innerHTML = sezioni.map(s => {
   switch (s.tipo) {
     case "carousel":
-      return `<section class="section">${sectionTitle(s)}<div class="carousel">${s.items.map(x => flyerCard(x)).join("")}</div></section>`;
+      return `<section class="section">${sectionTitle(s)}<div class="carousel-wrap"><div class="carousel">${s.items.map(x => flyerCard(x)).join("")}</div>${swipeHint(s)}</div></section>`;
     case "carousel2":
-      return `<section class="section">${sectionTitle(s)}<div class="carousel carousel--two-rows">${s.items.map(x => flyerCard(x)).join("")}</div></section>`;
+      return `<section class="section">${sectionTitle(s)}<div class="carousel-wrap"><div class="carousel carousel--two-rows">${s.items.map(x => flyerCard(x)).join("")}</div>${swipeHint(s, true)}</div></section>`;
     case "grid":
       return `<section class="section"><div class="flyer-grid">${s.items.map(x => x.pub ? pubNative() : flyerCard(x, "default")).join("")}</div></section>`;
     case "negozi":
@@ -158,9 +219,9 @@ document.getElementById("sections").innerHTML = sezioni.map(s => {
       return `<section class="section">${sectionTitle(s)}
         <div class="offers">
           <img class="offers__art" src="${IMG.offers}" alt="">
-          ${offersCard("myListFill", "My savings list", "<p>Create your shopping list and see how much you save on everything you buy</p>", "Get started")}
-          ${offersCard("heartFill", "My favorite stores", "<p>Never miss a deal from your favorite stores! Save them and stay up to date on their latest flyers</p>", "Get started")}
-          ${offersCard("mobile", "My location", "<strong>Get a personalized experience</strong><p>Share your <b>exact location</b> so we can show you the deals closest to you.</p>", "Go now")}
+          ${offersCard("myListFill", "My savings list", "<p>Create your shopping list and calculate the total savings on your purchases</p>", "Start now")}
+          ${offersCard("heartFill", "My favorite stores", "<p>Don't miss the offers from your favorite stores! Save them and stay up to date with the latest flyers</p>", "Start now")}
+          ${offersCard("mobile", "My location", "<strong>Enjoy a personalized experience</strong><p>Share your exact location so we can show you the offers closest to you.</p>", "Go now")}
         </div></section>`;
     case "categorie":
       return `<section class="section">${sectionTitle(s)}<div class="menu-list">${s.items.map(([ic, t]) => `
@@ -170,6 +231,13 @@ document.getElementById("sections").innerHTML = sezioni.map(s => {
         </a>`).join("")}</div></section>`;
   }
 }).join("") + '<div style="height:24px"></div>';
+
+document.querySelectorAll(".swipe-hint").forEach(h => {
+  const c = h.parentElement.querySelector(".carousel");
+  const hide = () => h.classList.add("is-hidden");
+  c.addEventListener("scroll", hide, { once: true, passive: true });
+  c.addEventListener("pointerdown", hide, { once: true });
+});
 
 // =========================================================
 // + SAVINGS — contenido de la pestaña "+ Savings"
