@@ -35,7 +35,7 @@ const f = (img, tag = "nuovo", retailer = "Retailer") => ({ img, tag, retailer, 
 
 // Folletos de los retailers favoritos (bloque "Your favorites" de la Home)
 const favoriti = [
-  { img: "img/flyer-picked-lidl.jpg", logo: "img/logos/lidl.png", retailer: "Lidl", distanza: "978 m",  tag: null },
+  { img: "img/flyer-picked-lidl.jpg", logo: "img/logos/lidl.png", retailer: "Lidl", distanza: "978 m",  tag: null, viewer: "lidl" },
   { img: "img/flyer-picked-coop.jpg", logo: "img/logos/coop.png", retailer: "Coop", distanza: "1.5 km", tag: "nuovo" },
   { img: "img/flyer-fav-coop-2.jpg",  logo: "img/logos/coop.png", retailer: "Coop", distanza: "1.5 km", tag: "scade" },
   { img: "img/flyer-fav-coop-3.jpg",  logo: "img/logos/coop.png", retailer: "Coop", distanza: "1.5 km", tag: null },
@@ -59,7 +59,7 @@ const sezioni = [
   { tipo: "grid", items: [
     fc(H("g-unieuro"), "Unieuro", "978 m", "nuovo", LOGOS.unieuro),
     fc(H("g-aldi"), "Aldi", "2.6 km", null, LG("aldi")),
-    fc(H("g-lidl"), "Lidl", "1.9 km", "nuovo", LOGOS.lidl),
+    { ...fc(H("g-lidl"), "Lidl", "1.9 km", "nuovo", LOGOS.lidl), viewer: "lidl" },
     fc(H("g-kik"), "Kik", "7.8 km", null, LG("kik")),
     fc(H("g-pampers"), "Pampers", "740 m", null, LG("pampers")),
     { pub: true },
@@ -141,7 +141,7 @@ const TAGS = {
 
 // flyerCard — size "small" (132) o "default" (164)
 const flyerCard = (x, size = "small") => `
-  <article class="flyer-card ${size === "small" ? "flyer-card--small" : ""}">
+  <article class="flyer-card ${size === "small" ? "flyer-card--small" : ""}"${x.viewer ? ` data-viewer="${x.viewer}" role="button" tabindex="0"` : ""}>
     <div class="flyer-card__img"><img src="${x.img}" alt="${x.retailer} flyer"></div>
     <div class="flyer-card__txt">
       <div class="flyer-card__retailer"><span class="thumb"><img src="${x.logo || IMG.logo}" alt=""></span><span class="flyer-card__name">${x.retailer}</span></div>
@@ -604,14 +604,14 @@ const counter = n => `
     <button data-qty="1" aria-label="More"><span class="icon icon--sm" data-icon="addCounter"></span></button>
   </div>`;
 const productCard = (p, expired) => `
-  <div class="list-card ${expired ? "list-card--expired" : ""} ${p.preso ? "is-checked" : ""}" data-price="${p.prezzo}" data-old="${p.vecchio || ""}">
+  <div class="list-card ${expired ? "list-card--expired" : ""} ${p.folleto ? "list-card--flyer" : ""} ${p.preso ? "is-checked" : ""}" data-price="${p.prezzo}" data-old="${p.vecchio || ""}">
     ${checkbox(p.preso)}
     <div class="list-card__img"><img src="${p.img}" alt="">${p.sconto ? `<span class="tag tag--${p.sconto[1]}">${p.sconto[0]}</span>` : ""}</div>
-    <div class="list-card__info">
+    ${p.folleto ? `<div class="list-card__info"></div>` : `<div class="list-card__info">
       <p class="list-card__name">${p.nome}</p>
       <p class="list-card__price">${euro(p.prezzo)}</p>
       ${p.vecchio ? `<p class="list-card__old">${euro(p.vecchio)}</p>` : ""}
-    </div>
+    </div>`}
     ${expired ? "" : counter(p.qty)}
   </div>`;
 const totals = () => `<div class="list-total"><p class="list-total__total"></p><p class="list-total__savings"><span>savings</span><strong></strong></p></div>`;
@@ -886,6 +886,234 @@ document.querySelectorAll(".timetable__toggle").forEach(b => b.addEventListener(
   b.closest(".timetable").querySelector(".timetable__week").hidden = !open;
 }));
 document.querySelectorAll("[data-close-detail]").forEach(b => b.addEventListener("click", () => closeDetail(b.closest(".card-detail"))));
+
+// =========================================================
+// VIEWER — visor de folleto (Figma "iPhone_VIEWER", 123:2591)
+// Se abre al pulsar un folleto con data-viewer (de momento, el de Lidl en la Home):
+// slide in de derecha a izquierda; la flecha atrás lo cierra hacia la derecha.
+// =========================================================
+const viewers = {
+  lidl: {
+    nome: "Lidl", logo: "img/logos/lidl.png", distanza: "13.8 km away",
+    img: "img/viewer/lidl-flyer.jpg", pagina: "1 of 32", validita: "Valid until Tuesday", lista: 4,
+    // Pestaña Products (Figma 101:3871): tarjetas cardProduct
+    scadenza: "expires 05/18",
+    prodotti: [
+      { nome: "Clementines", img: "img/viewer/products/clementines.jpg", prezzo: 2.49, vecchio: 4.19, sconto: "-40%" },
+      { nome: "Desantis - Extra Virgin Olive Oil", img: "img/viewer/products/desantis.jpg", prezzo: 5.49 },
+      { nome: "Chicken Leg Quarter", img: "img/viewer/products/chicken.jpg", prezzo: 6.89, vecchio: 8.99, sconto: "-23%" },
+      { nome: "Lego - \"Speed Champions\" Building Sets", img: "img/viewer/products/lego.jpg", prezzo: 19.99 },
+      { nome: "Iceberg Lettuce", img: "img/viewer/products/lettuce.jpg", prezzo: 0.99, vecchio: 1.49, sconto: "-33%" },
+      { nome: "Antichi Maestri - Grana Padano PDO Cubes", img: "img/viewer/products/grana.jpg", prezzo: 3.79, vecchio: 4.69, sconto: "-19%" },
+    ],
+    // Pestaña My list (Figma 101:4078): la primera fila es el propio folleto (sin precio)
+    lista_prodotti: [
+      { nome: "", img: "img/viewer/list/flyer.jpg", prezzo: 0, qty: 1, folleto: true },
+      { nome: "Avocado", img: "img/viewer/list/avocado.jpg", prezzo: 0.99, vecchio: 1.49, sconto: ["-33%", "teal-light"], qty: 3 },
+      { nome: "Milbona - Quark High Protein", img: "img/viewer/list/milbona.jpg", prezzo: 1.29, vecchio: 2.58, sconto: ["-50%", "teal-light"], qty: 1 },
+      { nome: "Calabrian Clementines PGI", img: "img/viewer/list/clementines.jpg", prezzo: 2.19, vecchio: 2.99, sconto: ["-26%", "teal-light"], qty: 1 },
+    ],
+    // posición (x, y) de cada pin "+" sobre la imagen de 375 × 602 (esquina superior izquierda del pin de 16 px)
+    pins: [[60, 186], [60, 528], [60, 387.29], [180, 264], [172, 391], [291, 387], [287, 524], [164, 524], [291, 264], [60, 287]],
+    // Pages (Figma 108:532): miniaturas de las páginas del folleto
+    pages: Array.from({ length: 15 }, (_, i) => `img/viewer/pages/page-${String(i + 1).padStart(2, "0")}.jpg`),
+    // +Flyers (Figma 108:656 "Related flyers"): folletos de otros retailers
+    related: [
+      { img: "img/viewer/related/penny-1.jpg",   logo: "img/viewer/related/logo-penny-1.png",   retailer: "Penny",    distanza: "1.8 km", tag: "nuovo" },
+      { img: "img/viewer/related/penny-2.jpg",   logo: "img/viewer/related/logo-penny-2.png",   retailer: "Penny",    distanza: "1.8 km", tag: null },
+      { img: "img/viewer/related/eurospin.jpg",  logo: "img/viewer/related/logo-eurospin.png",  retailer: "Eurospin", distanza: "2.7 km", tag: null },
+      { img: "img/viewer/related/conad.jpg",     logo: "img/viewer/related/logo-conad.png",     retailer: "Conad",    distanza: "3.4 km", tag: "nuovo" },
+      { img: "img/viewer/related/action.jpg",    logo: "img/viewer/related/logo-action.png",    retailer: "Action",   distanza: "3.1 km", tag: "nuovo" },
+      { img: "img/viewer/related/ipercoop.jpg",  logo: "img/viewer/related/logo-ipercoop.png",  retailer: "Ipercoop", distanza: "1.2 km", tag: null },
+    ],
+  },
+};
+// La imagen del folleto mide 353 × 602 y en el frame de Figma (375 × 602) empieza en x = 11
+const FLYER_W = 353, FLYER_H = 602, FLYER_X = 11;
+const viewerHTML = (id, v) => `
+  <section class="viewer" data-viewer-id="${id}" data-mode="flyer" hidden>
+    <header class="viewer__header">
+      ${statusBar}
+      <div class="viewer__topbar">
+        <div class="viewer__left">
+          <button class="btn-icon" data-close-viewer aria-label="Back"><span class="icon" data-icon="arrowBack"></span></button>
+          <span class="viewer__thumb"><img src="${v.logo}" alt="${v.nome}"></span>
+          <span class="viewer__dist">${v.distanza}</span>
+          <span class="viewer__sep"></span>
+          <button class="btn btn--ghost btn--small viewer__info">+ Info</button>
+        </div>
+        <div class="viewer__right">
+          <button class="btn-icon" aria-label="Favorite"><span class="icon" data-icon="heart"></span></button>
+          <button class="btn-icon" data-viewer-clip aria-label="Clip"><span class="icon" data-icon="scissors"></span></button>
+          <button class="btn-icon" data-viewer-share aria-label="Share"><span class="icon" data-icon="shareIos"></span></button>
+        </div>
+      </div>
+      <nav class="tabs">
+        <button class="tab-line tab-line--selected" data-viewer-tab="flyer">Flyer</button>
+        <button class="tab-line" data-viewer-tab="products">Products</button>
+        <button class="tab-line" data-viewer-tab="list">My list <span class="tab-badge">${v.lista}</span></button>
+      </nav>
+    </header>
+    <div class="viewer__products">
+      <div class="viewer__products-title">
+        <div class="section__text"><h2>All flyer offers</h2></div>
+        <span>${v.scadenza}</span>
+      </div>
+      <label class="search">
+        <span class="icon" data-icon="lens"></span>
+        <input type="text" placeholder="Search products">
+      </label>
+      <div class="viewer__products-grid">
+        ${v.prodotti.map(p => `
+        <article class="pcard" data-name="${p.nome.toLowerCase()}">
+          <div class="pcard__img"><img src="${p.img}" alt="">${p.sconto ? `<span class="tag tag--md tag--teal-light">${p.sconto}</span>` : ""}</div>
+          <div class="pcard__info">
+            <p class="pcard__name">${p.nome}</p>
+            <p class="pcard__price">${euro(p.prezzo)}</p>
+            ${p.vecchio ? `<p class="pcard__old">${euro(p.vecchio)}</p>` : ""}
+          </div>
+        </article>`).join("")}
+      </div>
+    </div>
+    <div class="viewer__list">
+      <div class="view-switch" data-view="list">
+        <span class="view-switch__sel"></span>
+        <button class="view-switch__btn" data-switch="list" aria-label="List view"><span class="icon" data-icon="list"></span></button>
+        <button class="view-switch__btn" data-switch="grid" aria-label="Grid view"><span class="icon" data-icon="grid"></span></button>
+      </div>
+      <div class="list-group__title">
+        <div class="section__text"><h2>My savings list for this flyer</h2></div>
+        ${groupButtons(true)}
+      </div>
+      <div class="list-group__items">${v.lista_prodotti.map(p => productCard(p)).join("")}</div>
+      ${totals()}
+      <button class="btn btn--large btn--block btn--primary" data-viewer-all-lists>See all lists</button>
+    </div>
+    <div class="viewer__pages">
+      ${v.pages.map((p, i) => `<button class="viewer__page" data-viewer-page aria-label="Page ${i + 1}"><img src="${p}" alt="Page ${i + 1}"></button>`).join("")}
+    </div>
+    <div class="viewer__stage">
+      <div class="viewer__badges">
+        <span class="viewer__tag">${v.pagina}</span>
+        <span class="viewer__tag viewer__tag--dark">${v.validita}</span>
+      </div>
+      <div class="viewer__flyer">
+          <img src="${v.img}" alt="${v.nome} flyer">
+          ${v.pins.map(([x, y]) => `<span class="viewer__pin" style="left:${((x + 8 - FLYER_X) / FLYER_W * 100).toFixed(2)}%;top:${((y + 8) / FLYER_H * 100).toFixed(2)}%"></span>`).join("")}
+      </div>
+    </div>
+    <div class="viewer__bar">
+      <div class="viewer__bar-tabs">
+        <button class="viewer__bar-tab" data-viewer-pages><span class="icon" data-icon="pages"></span>Pages</button>
+        <button class="viewer__bar-tab" data-viewer-related><span class="icon" data-icon="flyer"></span>+Flyers</button>
+      </div>
+      <button class="btn btn--primary btn--small viewer__next">Next flyer</button>
+    </div>
+    <div class="viewer__home"></div>
+  </section>`;
+// Related flyers (Figma 108:656): pantalla blanca que entra encima del visor al pulsar "+Flyers"
+const relatedHTML = (id, v) => `
+  <section class="related" data-related-id="${id}" hidden>
+    ${statusBar}
+    <div class="top-bar">
+      <button class="btn-icon top-bar__left" data-close-related aria-label="Back"><span class="icon" data-icon="arrowBack"></span></button>
+      <h1 class="top-bar__heading">Related flyers</h1>
+    </div>
+    <div class="related__scroll">
+      <div class="related__grid">${v.related.map(x => flyerCard(x, "default")).join("")}</div>
+    </div>
+    <div class="related__home"></div>
+  </section>`;
+document.getElementById("viewers").innerHTML = Object.entries(viewers).map(([id, v]) => viewerHTML(id, v) + relatedHTML(id, v)).join("");
+
+const openViewer = id => {
+  const v = document.querySelector(`.viewer[data-viewer-id="${id}"]`);
+  if (!v) return;
+  v.hidden = false;
+  setViewerMode(v, "flyer");
+  v.getBoundingClientRect(); // fuerza el punto de partida para que se vea la animación
+  v.classList.add("is-open");
+  document.body.style.overflow = "hidden";
+};
+const closeViewer = v => {
+  const rel = document.querySelector(`.related[data-related-id="${v.dataset.viewerId}"]`);
+  rel.classList.remove("is-open"); rel.hidden = true;
+  v.classList.remove("is-open");
+  v.addEventListener("transitionend", () => { v.hidden = true; }, { once: true });
+  document.body.style.overflow = "";
+};
+// Modo del visor: "flyer" (el folleto) o "pages" (rejilla de miniaturas, Figma 108:532)
+const setViewerMode = (v, mode) => {
+  v.dataset.mode = mode;
+  v.querySelector(".viewer__pages").scrollTop = 0;
+  v.querySelector(".viewer__products").scrollTop = 0;
+  v.querySelector(".viewer__list").scrollTop = 0;
+  // pestaña seleccionada: Pages cuenta como "Flyer"
+  const tab = mode === "pages" ? "flyer" : mode;
+  v.querySelectorAll("[data-viewer-tab]").forEach(t => t.classList.toggle("tab-line--selected", t.dataset.viewerTab === tab));
+};
+// Pestañas Flyer / Products / My list
+document.querySelectorAll("[data-viewer-tab]").forEach(t => t.addEventListener("click", () => setViewerMode(t.closest(".viewer"), t.dataset.viewerTab)));
+// Buscador de Products: filtra las tarjetas por nombre
+document.querySelectorAll(".viewer__products .search input").forEach(inp => inp.addEventListener("input", () => {
+  const q = inp.value.trim().toLowerCase();
+  inp.closest(".viewer__products").querySelectorAll(".pcard").forEach(c => c.hidden = q && !c.dataset.name.includes(q));
+}));
+// My list del visor: checkbox, contador y totales (suma de lo no marcado; savings = (precio sin oferta − precio) × cantidad)
+document.querySelectorAll(".viewer__list").forEach(list => {
+  const update = () => {
+    let total = 0, saved = 0;
+    list.querySelectorAll(".list-card:not(.is-checked)").forEach(c => {
+      const q = +c.querySelector(".counter__num").textContent, p = +c.dataset.price, old = +c.dataset.old || p;
+      total += p * q; saved += (old - p) * q;
+    });
+    paintTotal(list.querySelector(".list-total"), total, saved);
+  };
+  list.querySelectorAll(".list-card").forEach(row => {
+    const b = row.querySelector(".checkbox");
+    b.addEventListener("click", () => {
+      const on = b.getAttribute("aria-checked") !== "true";
+      b.setAttribute("aria-checked", on); row.classList.toggle("is-checked", on); update();
+    });
+    row.querySelectorAll("[data-qty]").forEach(q => q.addEventListener("click", () => {
+      const num = q.parentElement.querySelector(".counter__num");
+      num.textContent = Math.max(1, +num.textContent + +q.dataset.qty); update();
+    }));
+  });
+  list.querySelectorAll("[data-switch]").forEach(b => b.addEventListener("click", () => { b.closest(".view-switch").dataset.view = b.dataset.switch; }));
+  // "See all lists": cierra el visor y abre la página My list
+  list.querySelector("[data-viewer-all-lists]").addEventListener("click", () => { closeViewer(list.closest(".viewer")); showPage("mylist"); });
+  update();
+});
+// Flecha atrás: desde Pages vuelve al folleto; desde el folleto cierra el visor
+document.querySelectorAll("[data-close-viewer]").forEach(b => b.addEventListener("click", () => {
+  const v = b.closest(".viewer");
+  if (v.dataset.mode === "pages") setViewerMode(v, "flyer"); else closeViewer(v);
+}));
+document.querySelectorAll("[data-viewer-pages]").forEach(b => b.addEventListener("click", () => setViewerMode(b.closest(".viewer"), "pages")));
+// Pulsar una miniatura vuelve al folleto (de momento solo hay la imagen de la primera página)
+document.querySelectorAll("[data-viewer-page]").forEach(b => b.addEventListener("click", () => setViewerMode(b.closest(".viewer"), "flyer")));
+// "+Flyers": Related flyers entra desde la derecha; su flecha atrás lo cierra
+document.querySelectorAll("[data-viewer-related]").forEach(b => b.addEventListener("click", () => {
+  const rel = document.querySelector(`.related[data-related-id="${b.closest(".viewer").dataset.viewerId}"]`);
+  rel.hidden = false; rel.querySelector(".related__scroll").scrollTop = 0;
+  rel.getBoundingClientRect();
+  rel.classList.add("is-open");
+}));
+document.querySelectorAll("[data-close-related]").forEach(b => b.addEventListener("click", () => {
+  const rel = b.closest(".related");
+  rel.classList.remove("is-open");
+  rel.addEventListener("transitionend", () => { rel.hidden = true; }, { once: true });
+}));
+// Los folletos con data-viewer están en secciones generadas: un solo listener sobre el documento
+document.addEventListener("click", e => {
+  const card = e.target.closest("[data-viewer]");
+  if (card) openViewer(card.dataset.viewer);
+});
+document.addEventListener("keydown", e => {
+  const card = e.target.closest && e.target.closest("[data-viewer]");
+  if (card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openViewer(card.dataset.viewer); }
+});
 
 // =========================================================
 // BOTTOM NAV — cambiar de página (Home ↔ Favorites ↔ My cards ↔ My list ↔ Profile)

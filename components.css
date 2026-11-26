@@ -777,3 +777,167 @@ img { display: block; }
 }
 .swipe-hint--rows { top: 170px; } /* entre las dos filas */
 .swipe-hint.is-hidden { opacity: 0; }
+
+/* =========================================================
+   VIEWER — Figma "iPhone_VIEWER" (123:2591)
+   Visor de folleto a pantalla completa que entra desde la derecha (slide in)
+   ========================================================= */
+[data-viewer] { cursor: pointer; }
+#viewers {
+  position: fixed; top: 0; bottom: 0; z-index: 21;
+  width: 100%; max-width: 375px;
+  overflow: hidden; pointer-events: none;
+}
+.viewer {
+  position: absolute; inset: 0; pointer-events: auto;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--color-surface-bolder, #282832);
+  transform: translateX(100%);
+  transition: transform .35s cubic-bezier(.32, .72, 0, 1);
+}
+.viewer.is-open { transform: none; }
+.viewer > * { flex-shrink: 0; }
+
+/* header: status bar + top bar + pestañas (Flyer / Products / My list) */
+.viewer__header { background: var(--color-surface-neutral); }
+.viewer .status-bar { position: relative; }
+.viewer__topbar { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--spacing-md) 0 var(--spacing-xs); }
+.viewer__left { display: flex; align-items: center; gap: var(--spacing-md); min-width: 0; }
+.viewer__right { display: flex; align-items: center; flex-shrink: 0; }
+.viewer__thumb {
+  width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; overflow: hidden;
+  border: 1px solid var(--color-border-callout-01-start); background: var(--color-surface-default);
+}
+.viewer__thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.viewer__dist { font: var(--text-sm-bold); color: var(--color-content-subdued); white-space: nowrap; }
+.viewer__sep { width: 1px; height: 18px; background: var(--color-border-default); flex-shrink: 0; }
+.viewer__info { height: 32px; }
+
+/* flyer: imagen a todo el ancho; los badges y los pins se colocan encima */
+.viewer__stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
+/* Fit: la imagen (353 × 602) se adapta al hueco disponible sin recortarse; los pins van dentro, en % */
+.viewer__flyer { position: relative; width: min(100cqw, calc(100cqh * 353 / 602)); aspect-ratio: 353 / 602; flex-shrink: 0; }
+.viewer__flyer img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+.viewer__badges {
+  position: absolute; top: var(--spacing-xl); left: 0; right: 0; z-index: 1;
+  display: flex; justify-content: space-between; padding: 0 var(--spacing-xl); pointer-events: none;
+}
+.viewer__tag {
+  padding: 2px var(--spacing-md); border-radius: 12px;
+  background: rgba(23, 23, 28, .8); color: var(--color-content-oninverse);
+  font: var(--text-xs-bold); white-space: nowrap;
+}
+.viewer__tag--dark { background: var(--color-grey-950); }
+/* pinFlyer: círculo blanco con borde oscuro y "+" */
+.viewer__pin {
+  position: absolute; width: 16px; height: 16px; box-sizing: border-box; transform: translate(-50%, -50%);
+  border-radius: 50%; background: #fff; border: 2px solid var(--color-grey-900, #23232c);
+  box-shadow: 0 2px 4px 0 #2828320d, 0 4px 6px 0 #2828321f;
+}
+.viewer__pin::before, .viewer__pin::after {
+  content: ""; position: absolute; left: 50%; top: 50%; background: var(--color-grey-950); border-radius: 1px;
+}
+.viewer__pin::before { width: 8px; height: 2px; transform: translate(-50%, -50%); }
+.viewer__pin::after { width: 2px; height: 8px; transform: translate(-50%, -50%); }
+
+/* Viewer Bottom Bar: Pages · +Flyers · Next flyer */
+.viewer__bar {
+  height: 48px; margin: 0 var(--spacing-xl); padding: var(--spacing-xs) var(--spacing-md);
+  display: flex; align-items: center; justify-content: center; gap: var(--spacing-xl);
+  background: var(--color-surface-default); border: 1px solid var(--color-border-default);
+  border-radius: 12px; overflow: hidden;
+}
+.viewer__bar-tabs { flex: 1 0 0; min-width: 0; display: flex; gap: var(--spacing-xs); }
+.viewer__bar-tab {
+  flex: 1 0 0; min-width: 0; display: flex; flex-direction: column; align-items: center;
+  background: none; border: none; padding: 0; cursor: pointer;
+  font: var(--caption-bold); color: var(--color-grey-700);
+}
+.viewer__next { width: 163px; flex-shrink: 0; }
+/* En el móvil dejamos un margen bajo la barra; en el ordenador se dibuja el home indicator */
+.viewer__home { height: 12px; }
+@media (min-width: 500px) {
+  .viewer__home { display: flex; height: 34px; justify-content: center; align-items: flex-end; padding-bottom: 8px; box-sizing: border-box; }
+  .viewer__home::after { content: ""; width: 134px; height: 5px; border-radius: 100px; background: #fff; }
+}
+
+/* Pages (Figma 108:532): rejilla de miniaturas de 109 × 154, 3 columnas, en lugar del folleto y la barra inferior */
+.viewer__pages { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: var(--spacing-xl); }
+.viewer[data-mode="pages"] .viewer__pages {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--spacing-md); align-content: start;
+}
+.viewer[data-mode="pages"] .viewer__stage,
+.viewer[data-mode="pages"] .viewer__bar,
+.viewer[data-mode="pages"] [data-viewer-clip] { display: none; }
+.viewer__page { aspect-ratio: 109 / 154; padding: 0; border: none; background: none; cursor: pointer; }
+.viewer__page img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* Products (Figma 101:3871) y My list (Figma 101:4078): pantallas claras bajo el header; sustituyen al folleto y a la barra inferior */
+.viewer__products, .viewer__list { display: none; flex: 1; min-height: 0; overflow-y: auto; flex-direction: column; gap: var(--spacing-xl); padding: var(--spacing-xl); }
+.viewer[data-mode="products"] .viewer__products, .viewer[data-mode="list"] .viewer__list { display: flex; }
+.viewer[data-mode="products"], .viewer[data-mode="list"] { background: var(--color-surface-neutral); }
+.viewer[data-mode="products"] .viewer__stage, .viewer[data-mode="list"] .viewer__stage,
+.viewer[data-mode="products"] .viewer__bar, .viewer[data-mode="list"] .viewer__bar,
+.viewer[data-mode="products"] [data-viewer-clip], .viewer[data-mode="list"] [data-viewer-clip],
+.viewer[data-mode="list"] [data-viewer-share] { display: none; }
+.viewer[data-mode="products"] .viewer__home::after, .viewer[data-mode="list"] .viewer__home::after { background: #000; }
+.viewer__products > *, .viewer__list > * { flex-shrink: 0; }
+.viewer__products-title { display: flex; align-items: baseline; justify-content: space-between; gap: var(--spacing-md); }
+.viewer__products-title span { font: var(--text-xs); color: var(--color-content-subdued); text-align: right; white-space: nowrap; }
+.viewer__products-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-xl); }
+/* cardProduct: imagen cuadrada (contain) + info */
+.pcard { display: flex; flex-direction: column; min-width: 0; }
+.pcard__img {
+  position: relative; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+.pcard__img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+.pcard__img::after { content: ""; position: absolute; inset: 0; box-shadow: var(--shadow-inner); pointer-events: none; }
+.pcard__img .tag { position: absolute; right: var(--spacing-xs); bottom: var(--spacing-xs); z-index: 1; }
+.pcard__info {
+  flex: 1; display: flex; flex-direction: column; gap: var(--spacing-xs); padding: var(--spacing-md);
+  background: var(--color-surface-default); border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+.pcard__name { font: var(--text-xs-bold); color: var(--color-content-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard__price { font: var(--text-sm-bold); color: var(--color-content-accent-01-regular); }
+.pcard__old { font: var(--text-xs); color: var(--color-content-subdued); text-decoration: line-through; }
+.pcard[hidden] { display: none; }
+.viewer__list .list-group__title { align-items: center; }
+.viewer__list .list-group__items { gap: var(--spacing-xs); }
+.list-card--flyer { min-height: 124px; }
+/* espacio final para que no tape el home indicator */
+.viewer__products::after, .viewer__list::after { content: ""; flex: 0 0 var(--spacing-xl); }
+
+/* Related flyers (Figma 108:656): pantalla blanca encima del visor */
+.related {
+  position: absolute; inset: 0; z-index: 2; pointer-events: auto;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--color-surface-default);
+  transform: translateX(100%);
+  transition: transform .35s cubic-bezier(.32, .72, 0, 1);
+}
+.related.is-open { transform: none; }
+.related > * { flex-shrink: 0; }
+.related .status-bar { position: relative; }
+.related__scroll { flex: 1; min-height: 0; overflow-y: auto; padding: var(--spacing-xl); }
+.related__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.related__grid .flyer-card { width: 100%; box-shadow: var(--shadow-small); }
+.related__home { height: 12px; }
+@media (min-width: 500px) {
+  .related__home { display: flex; height: 34px; justify-content: center; align-items: flex-end; padding-bottom: 8px; box-sizing: border-box; }
+  .related__home::after { content: ""; width: 134px; height: 5px; border-radius: 100px; background: #000; }
+}
+
+/* Next flyer: brillo suave que cruza el botón de izquierda a derecha, en bucle y sin prisa */
+.viewer__next { position: relative; overflow: hidden; }
+.viewer__next::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 56px; pointer-events: none;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .38) 50%, rgba(255, 255, 255, 0));
+  transform: translateX(-70px) skewX(-20deg);
+  animation: viewer-shimmer 3.8s ease-in-out infinite;
+}
+.viewer:not(.is-open) .viewer__next::after { animation-play-state: paused; }
+@keyframes viewer-shimmer {
+  0%   { transform: translateX(-70px) skewX(-20deg); }
+  60%, 100% { transform: translateX(180px) skewX(-20deg); }
+}
+@media (prefers-reduced-motion: reduce) { .viewer__next::after { animation: none; display: none; } }
