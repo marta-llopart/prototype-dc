@@ -956,6 +956,9 @@ img { display: block; }
 .sheet__price-row { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-md); }
 .sheet__price { font: var(--text-xl-bold); color: var(--color-content-default); white-space: nowrap; }
 .sheet__save { min-width: 80px; }
+/* Guardado (Figma 137:1089): círculo de 32 px con check blanco de 18 px */
+.sheet__save--saved { min-width: 0; width: 32px; height: 32px; padding: 0; border-radius: 100px; justify-content: center; }
+.sheet__save--saved .icon { color: var(--color-content-action-primary-default, #fff); }
 .sheet__old-row { display: flex; align-items: center; gap: var(--spacing-md); height: 20px; margin-top: calc(var(--spacing-md) * -1 + var(--spacing-xs)); }
 .sheet__old-row[hidden] { display: none; }
 .sheet__old { font: var(--text-sm); color: var(--color-content-subdued); text-decoration: line-through; white-space: nowrap; }

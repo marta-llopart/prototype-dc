@@ -587,6 +587,8 @@ const myList = [
       { nome: "CUFFIE WIRELESS A PADIGLIONE RBM300BEK", img: "img/mylist/cuffie.jpg", prezzo: 29.90, qty: 1 },
       { nome: "Super Mario Party Jamboree", img: "img/mylist/mario-party.jpg", prezzo: 64.90, qty: 1, preso: true },
     ] },
+  // Lidl: empieza vacío (grupo y pestaña ocultos); se rellena con el Save del detalle de producto del visor
+  { negozio: "Lidl", logo: "img/logos/lidl.png", volantino: "Prezzi imbattibili", scadenza: "expires 05/18", indirizzo: "Via Margherita 20, Bologna • 13.8 km", prodotti: [] },
 ];
 // Productos añadidos a mano (sin precio): [nombre, cantidad, marcado]
 const otherProducts = [["Sparkling Water", 6, false], ["Avocados", 4, true], ["Laundry softener", 1, false]];
@@ -604,7 +606,7 @@ const counter = n => `
     <button data-qty="1" aria-label="More"><span class="icon icon--sm" data-icon="addCounter"></span></button>
   </div>`;
 const productCard = (p, expired) => `
-  <div class="list-card ${expired ? "list-card--expired" : ""} ${p.folleto ? "list-card--flyer" : ""} ${p.preso ? "is-checked" : ""}" data-price="${p.prezzo}" data-old="${p.vecchio || ""}">
+  <div class="list-card ${expired ? "list-card--expired" : ""} ${p.folleto ? "list-card--flyer" : ""} ${p.preso ? "is-checked" : ""}" data-price="${p.prezzo}" data-old="${p.vecchio || ""}"${p.key ? ` data-key="${p.key}"` : ""}>
     ${checkbox(p.preso)}
     <div class="list-card__img"><img src="${p.img}" alt="">${p.sconto ? `<span class="tag tag--${p.sconto[1]}">${p.sconto[0]}</span>` : ""}</div>
     ${p.folleto ? `<div class="list-card__info"></div>` : `<div class="list-card__info">
@@ -734,7 +736,7 @@ listView.querySelectorAll(".list-card").forEach(bindRow);
 // Pestañas All / tienda: muestran todo o solo esa tienda
 const showListTab = tab => {
   document.querySelectorAll("[data-listtab]").forEach(t => t.classList.toggle("tab-line--selected", t.dataset.listtab === tab));
-  listView.querySelectorAll(".list-group").forEach(g => g.hidden = g.dataset.deleted === "true" || (tab !== "all" && g.dataset.store !== tab && g.dataset.store !== "other"));
+  listView.querySelectorAll(".list-group").forEach(g => g.hidden = g.dataset.deleted === "true" || g.dataset.empty === "true" || (tab !== "all" && g.dataset.store !== tab && g.dataset.store !== "other"));
   updateTotals();
 };
 document.querySelectorAll("[data-listtab]").forEach(t => t.addEventListener("click", () => showListTab(t.dataset.listtab)));
@@ -755,6 +757,33 @@ listView.querySelectorAll("[data-close-review]").forEach(b => b.addEventListener
   b.closest(".banner-review").hidden = true;
 }));
 updateTotals();
+
+// Grupos de tienda vacíos (p. ej. Lidl al principio): ocultos, con su pestaña
+const refreshStore = g => {
+  const empty = !g.querySelector(".list-card");
+  g.dataset.empty = empty;
+  document.querySelectorAll(`[data-listtab="${g.dataset.store}"]`).forEach(t => t.hidden = empty || g.dataset.deleted === "true");
+  const cur = document.querySelector(".tab-line--selected[data-listtab]");
+  showListTab(cur && !cur.hidden ? cur.dataset.listtab : "all");
+};
+listView.querySelectorAll(".list-group--store").forEach(refreshStore);
+// Save del detalle de producto: añade / quita el producto en el grupo de su tienda de la My savings list
+const addToMyList = (store, k, p) => {
+  const g = listView.querySelector(`.list-group--store[data-store="${store}"]`);
+  if (!g || g.querySelector(`.list-card[data-key="${k}"]`)) return;
+  g.dataset.deleted = "false";
+  const holder = document.createElement("div");
+  holder.innerHTML = productCard({ key: k, nome: p.nome, img: `img/viewer/${THUMB_DIR[k] || "products"}/${k}.jpg`, prezzo: p.prezzo, vecchio: p.vecchio, sconto: p.sconto ? [p.sconto, "teal-light"] : null, qty: 1 }).trim();
+  const row = holder.firstElementChild;
+  g.querySelector(".list-group__items").appendChild(row);
+  paintIcons(row); bindRow(row); refreshStore(g);
+};
+const removeFromMyList = (store, k) => {
+  const g = listView.querySelector(`.list-group--store[data-store="${store}"]`);
+  const row = g && g.querySelector(`.list-card[data-key="${k}"]`);
+  if (!row) return;
+  row.remove(); refreshStore(g);
+};
 
 // "Add product": añade al final de Other products una fila con campo de texto (Figma customProducts 71:3364).
 // Enter o salir del campo → se queda como producto normal; si está vacío, la fila desaparece.
@@ -909,9 +938,9 @@ const viewers = {
     // Pestaña My list (Figma 101:4078): la primera fila es el propio folleto (sin precio)
     lista_prodotti: [
       { nome: "", img: "img/viewer/list/flyer.jpg", prezzo: 0, qty: 1, folleto: true },
-      { nome: "Avocado", img: "img/viewer/list/avocado.jpg", prezzo: 0.99, vecchio: 1.49, sconto: ["-33%", "teal-light"], qty: 3 },
-      { nome: "Milbona - Quark High Protein", img: "img/viewer/list/milbona.jpg", prezzo: 1.29, vecchio: 2.58, sconto: ["-50%", "teal-light"], qty: 1 },
-      { nome: "Calabrian Clementines PGI", img: "img/viewer/list/clementines.jpg", prezzo: 2.19, vecchio: 2.99, sconto: ["-26%", "teal-light"], qty: 1 },
+      { key: "avocado", nome: "Avocado", img: "img/viewer/list/avocado.jpg", prezzo: 0.99, vecchio: 1.49, sconto: ["-33%", "teal-light"], qty: 3 },
+      { key: "milbona", nome: "Milbona - Quark High Protein", img: "img/viewer/list/milbona.jpg", prezzo: 1.29, vecchio: 2.58, sconto: ["-50%", "teal-light"], qty: 1 },
+      { key: "clementines", nome: "Calabrian Clementines PGI", img: "img/viewer/list/clementines.jpg", prezzo: 2.19, vecchio: 2.99, sconto: ["-26%", "teal-light"], qty: 1 },
     ],
     // posición (x, y) de cada pin "+" sobre la imagen de 375 × 602 (esquina superior izquierda del pin de 16 px)
     pins: [[60, 186], [60, 528], [60, 387.29], [180, 264], [172, 391], [291, 387], [287, 524], [164, 524], [291, 264], [60, 287]],
@@ -1129,7 +1158,9 @@ const closeViewer = v => {
 };
 // Modo del visor: "flyer" (el folleto) o "pages" (rejilla de miniaturas, Figma 108:532)
 // Bottom sheet de producto: se abre al pulsar un pin del folleto
-const sheetSaved = new Set();
+// Productos guardados (Save) = los que están en la lista del folleto; arranca con los que ya trae My list
+const sheetSaved = new Set(viewers.lidl.lista_prodotti.filter(p => p.key).map(p => p.key));
+const THUMB_DIR = { avocado: "list", milbona: "list", clementines: "list" };
 const closeSheet = v => {
   const sh = v.querySelector(".sheet");
   if (!sh) return;
@@ -1153,14 +1184,21 @@ const openSheet = (v, key) => {
 };
 const paintSave = sh => {
   const on = sheetSaved.has(sh.dataset.key), b = sh.querySelector("[data-sheet-save]");
-  b.textContent = on ? "Saved" : "Save";
-  b.classList.toggle("btn--primary", !on); b.classList.toggle("btn--secondary", on);
+  // Guardado: botón circular con check (Figma 137:1089); sin guardar: botón "Save"
+  b.innerHTML = on ? '<span class="icon" data-icon="check"></span>' : "Save";
+  if (on) paintIcons(b);
+  b.classList.toggle("sheet__save--saved", on);
+  b.setAttribute("aria-label", on ? "Saved, remove from My list" : "Save to My list");
+  b.setAttribute("aria-pressed", on);
 };
 document.querySelectorAll("[data-pin-product]").forEach(b => b.addEventListener("click", () => openSheet(b.closest(".viewer"), b.dataset.pinProduct)));
 document.querySelectorAll("[data-sheet-close]").forEach(b => b.addEventListener("click", () => closeSheet(b.closest(".viewer"))));
 document.querySelectorAll("[data-sheet-save]").forEach(b => b.addEventListener("click", () => {
   const sh = b.closest(".sheet"), k = sh.dataset.key;
-  sheetSaved.has(k) ? sheetSaved.delete(k) : sheetSaved.add(k);
+  const v = b.closest(".viewer"), list = v.querySelector(".viewer__list");
+  const vd = viewers[v.dataset.viewerId];
+  if (sheetSaved.has(k)) { sheetSaved.delete(k); list.removeProduct(k); removeFromMyList(vd.nome, k); }
+  else { sheetSaved.add(k); list.addProduct(k, vd.sheet[k]); addToMyList(vd.nome, k, vd.sheet[k]); }
   paintSave(sh);
 }));
 const setViewerMode = (v, mode) => {
@@ -1189,8 +1227,11 @@ document.querySelectorAll(".viewer__list").forEach(list => {
       total += p * q; saved += (old - p) * q;
     });
     paintTotal(list.querySelector(".list-total"), total, saved);
+    // contador de la pestaña My list = filas de la lista
+    const badge = list.closest(".viewer").querySelector('[data-viewer-tab="list"] .tab-badge');
+    if (badge) { const n = list.querySelectorAll(".list-card").length; badge.textContent = n; badge.hidden = !n; }
   };
-  list.querySelectorAll(".list-card").forEach(row => {
+  const bindRow = row => {
     const b = row.querySelector(".checkbox");
     b.addEventListener("click", () => {
       const on = b.getAttribute("aria-checked") !== "true";
@@ -1200,7 +1241,23 @@ document.querySelectorAll(".viewer__list").forEach(list => {
       const num = q.parentElement.querySelector(".counter__num");
       num.textContent = Math.max(1, +num.textContent + +q.dataset.qty); update();
     }));
-  });
+  };
+  list.querySelectorAll(".list-card").forEach(bindRow);
+  const refreshEmpty = () => list.classList.toggle("viewer__list--empty", !list.querySelector(".list-card:not(.list-card--flyer)"));
+  // Save en el sheet: añade / quita el producto de la lista de este folleto
+  list.addProduct = (k, p) => {
+    if (list.querySelector(`.list-card[data-key="${k}"]`)) return;
+    const holder = document.createElement("div");
+    holder.innerHTML = productCard({ key: k, nome: p.nome, img: `img/viewer/${THUMB_DIR[k] || "products"}/${k}.jpg`, prezzo: p.prezzo, vecchio: p.vecchio, sconto: p.sconto ? [p.sconto, "teal-light"] : null, qty: 1 }).trim();
+    const row = holder.firstElementChild;
+    list.querySelector(".list-group__items").appendChild(row);
+    paintIcons(row); bindRow(row); refreshEmpty(); update();
+  };
+  list.removeProduct = k => {
+    const row = list.querySelector(`.list-card[data-key="${k}"]`);
+    if (row) row.remove();
+    refreshEmpty(); update();
+  };
   list.querySelectorAll("[data-switch]").forEach(b => b.addEventListener("click", () => { b.closest(".view-switch").dataset.view = b.dataset.switch; }));
   // "See all lists": cierra el visor y abre la página My list
   list.querySelector("[data-viewer-all-lists]").addEventListener("click", () => { closeViewer(list.closest(".viewer")); showPage("mylist"); });
