@@ -575,20 +575,20 @@ document.querySelector(".profile__copy").addEventListener("click", () => {
 // =========================================================
 // Productos: { nome, img, prezzo, vecchio (precio sin oferta o null), sconto: [texto, "neutral"|"teal-light"] o null, qty, preso (marcado) }
 const myList = [
-  { negozio: "Aldi", logo: "img/mylist/thumb-aldi.png", volantino: "Prezzi bassi", scadenza: "expires 05/18", indirizzo: "Via Montebello, 2 Bologna • 788 m",
+  { negozio: "Aldi", logo: "img/mylist/thumb-aldi.png", volantino: "Low prices", scadenza: "expires 05/18", indirizzo: "Via Montebello, 2 Bologna • 788 m",
     prodotti: [
-      { nome: "Agnolotti alla carne", img: "img/mylist/agnolotti.jpg", prezzo: 1.59, qty: 1 },
-      { nome: "Salsiccia lunganera", img: "img/mylist/salsiccia.jpg", prezzo: 1.49, vecchio: 2.25, sconto: ["-33%", "neutral"], qty: 1, preso: true },
-      { nome: "Passata di pomodoro", img: "img/mylist/passata.jpg", prezzo: 0.69, vecchio: 0.79, sconto: ["-12%", "teal-light"], qty: 3 },
-      { nome: "Capsule caffè Espresso Classico XXL", img: "img/mylist/caffe.jpg", prezzo: 13.99, qty: 2 },
+      { nome: "Meat agnolotti", img: "img/mylist/agnolotti.jpg", prezzo: 1.59, qty: 1 },
+      { nome: "Lunganera sausage", img: "img/mylist/salsiccia.jpg", prezzo: 1.49, vecchio: 2.25, sconto: ["-33%", "neutral"], qty: 1, preso: true },
+      { nome: "Tomato passata", img: "img/mylist/passata.jpg", prezzo: 0.69, vecchio: 0.79, sconto: ["-12%", "teal-light"], qty: 3 },
+      { nome: "Classic Espresso coffee capsules XXL", img: "img/mylist/caffe.jpg", prezzo: 13.99, qty: 2 },
     ] },
-  { negozio: "Expert", logo: "img/mylist/thumb-expert.png", volantino: "Sottocosto", scadenza: "expires 10/25", indirizzo: "Via Ugo Lenzi, 4 Bologna • 1 km",
+  { negozio: "Expert", logo: "img/mylist/thumb-expert.png", volantino: "Below cost", scadenza: "expires 10/25", indirizzo: "Via Ugo Lenzi, 4 Bologna • 1 km",
     prodotti: [
-      { nome: "CUFFIE WIRELESS A PADIGLIONE RBM300BEK", img: "img/mylist/cuffie.jpg", prezzo: 29.90, qty: 1 },
+      { nome: "WIRELESS OVER-EAR HEADPHONES RBM300BEK", img: "img/mylist/cuffie.jpg", prezzo: 29.90, qty: 1 },
       { nome: "Super Mario Party Jamboree", img: "img/mylist/mario-party.jpg", prezzo: 64.90, qty: 1, preso: true },
     ] },
   // Lidl: empieza vacío (grupo y pestaña ocultos); se rellena con el Save del detalle de producto del visor
-  { negozio: "Lidl", logo: "img/logos/lidl.png", volantino: "Prezzi imbattibili", scadenza: "expires 05/18", indirizzo: "Via Margherita 20, Bologna • 13.8 km", prodotti: [] },
+  { negozio: "Lidl", logo: "img/logos/lidl.png", volantino: "Unbeatable prices", scadenza: "expires 05/18", indirizzo: "Via Margherita 20, Bologna • 13.8 km", prodotti: [] },
 ];
 // Productos añadidos a mano (sin precio): [nombre, cantidad, marcado]
 const otherProducts = [["Sparkling Water", 6, false], ["Avocados", 4, true], ["Laundry softener", 1, false]];
@@ -634,6 +634,22 @@ const myListTabs = `
   ${myList.map(s => `<button class="tab-line" data-listtab="${s.negozio}">${s.negozio}</button>`).join("")}`;
 document.getElementById("header-mylist").innerHTML = `
   <div class="top-bar"><h1 class="top-bar__heading">My savings list</h1></div>`;
+// Empty state de My savings list (Figma 150:3767 / 150:3781 / 150:3795): carrusel de 3 diapositivas
+const emptySlides = [
+  ["img/mylist/empty-1.png", "Save offers", "Add products to your list directly from the flyer by tapping them and choosing Save, or from the search bar below"],
+  ["img/mylist/empty-2.png", "Save on your purchases", "By comparing the original price with the discount applied, we’ll calculate how much you can save with your saved offers."],
+  ["img/mylist/empty-3.png", "Organize your shopping", "Check your list here even when you’re in the store: keep track of what you’ve put in your cart by ticking off each item."],
+];
+const carouselHTML = cls => `
+  <div class="${cls} empty-carousel" data-empty-carousel>
+    <div class="empty-carousel__track">${emptySlides.map(([img, title, text]) => `
+      <div class="empty-carousel__slide">
+        <img class="empty-carousel__art" src="${img}" alt="">
+        <div class="empty-carousel__text"><h2>${title}</h2><p>${text}</p></div>
+      </div>`).join("")}
+    </div>
+    <div class="page-control">${emptySlides.map((_, i) => `<button class="page-control__dot${i ? "" : " is-active"}" data-empty-dot="${i}" aria-label="Slide ${i + 1}"></button>`).join("")}</div>
+  </div>`;
 document.getElementById("view-mylist").innerHTML = `
   <div class="mylist">
     <h1 class="mylist__title">My savings list</h1>
@@ -662,6 +678,7 @@ document.getElementById("view-mylist").innerHTML = `
         <span class="icon" data-icon="lens"></span>
         <input type="text" placeholder="Search for a product to add">
       </label>
+      ${carouselHTML("mylist__empty")}
       <div class="mylist__groups">
         ${myList.map(s => `
         <section class="list-group list-group--store" data-store="${s.negozio}">
@@ -685,6 +702,7 @@ document.getElementById("view-mylist").innerHTML = `
               ${counter(q)}
             </div>`).join("")}
           </div>
+          <p class="list-group__hint">Use the “Add product” button to add products that aren’t available among the offers to your list.</p>
           <button class="btn btn--large btn--block btn--secondary list-group__add"><span class="icon" data-icon="add"></span>Add product</button>
         </section>
         <section class="list-group" data-store="expired">
@@ -704,6 +722,10 @@ const paintTotal = (el, total, saved) => {
   el.querySelector(".list-total__savings").hidden = saved <= 0;
 };
 const updateTotals = () => {
+  // Sin ningún producto en la página: empty state (carrusel + "Other products" con su texto)
+  const empty = !listView.querySelector(".list-card");
+  listView.querySelector(".mylist").classList.toggle("mylist--empty", empty);
+  if (empty) { const o = listView.querySelector('.list-group[data-store="other"]'); o.hidden = false; o.dataset.deleted = "false"; }
   let all = 0, allSaved = 0;
   listView.querySelectorAll(".list-group--store").forEach(g => {
     let total = 0, saved = 0;
@@ -777,26 +799,36 @@ const removeFromMyList = (store, k) => {
   row.remove(); refreshStore(g);
 };
 
+// Carrusel del empty state: los puntos siguen al scroll y se pueden pulsar
+const bindEmptyCarousel = emptyCarousel => {
+  const emptyTrack = emptyCarousel.querySelector(".empty-carousel__track");
+  emptyTrack.addEventListener("scroll", () => {
+    const i = Math.round(emptyTrack.scrollLeft / emptyTrack.clientWidth);
+    emptyCarousel.querySelectorAll("[data-empty-dot]").forEach((d, n) => d.classList.toggle("is-active", n === i));
+  }, { passive: true });
+  emptyCarousel.querySelectorAll("[data-empty-dot]").forEach(d => d.addEventListener("click", () => emptyTrack.scrollTo({ left: +d.dataset.emptyDot * emptyTrack.clientWidth, behavior: "smooth" })));
+};
+bindEmptyCarousel(listView.querySelector("[data-empty-carousel]"));
 // Papelera de cada grupo (Figma 147:3459 + 147:3745): action sheet "Elimina offerte selezionate / Elimina lista …" → popup de confirmación → borrar.
 const dialogs = document.getElementById("dialogs");
 dialogs.innerHTML = `
   <div class="actionsheet" data-actionsheet hidden>
     <div class="actionsheet__buttons">
-      <button class="actionsheet__btn" data-as="selected">Elimina offerte selezionate</button>
-      <button class="actionsheet__btn" data-as="list">Elimina lista <span data-as-name></span></button>
+      <button class="actionsheet__btn" data-as="selected">Delete selected offers</button>
+      <button class="actionsheet__btn" data-as="list">Delete list <span data-as-name></span></button>
     </div>
-    <button class="actionsheet__btn actionsheet__cancel" data-as-cancel>Annulla</button>
+    <button class="actionsheet__btn actionsheet__cancel" data-as-cancel>Cancel</button>
   </div>
   <div class="popup-overlay" data-popup hidden>
     <div class="popup" role="dialog" aria-modal="true" aria-labelledby="popup-title">
       <div class="popup__header"><button class="btn-icon" data-popup-close aria-label="Close"><span class="icon" data-icon="close"></span></button></div>
       <div class="popup__body">
-        <h2 id="popup-title" class="popup__title">Eliminare gli elementi selezionati?</h2>
-        <p class="popup__text">L’operazione non può essere annullata.</p>
+        <h2 id="popup-title" class="popup__title">Delete the selected items?</h2>
+        <p class="popup__text">This action can’t be undone.</p>
       </div>
       <div class="popup__footer">
-        <button class="btn btn--large btn--block btn--primary" data-popup-confirm>Elimina</button>
-        <button class="popup__link" data-popup-close>Annulla</button>
+        <button class="btn btn--large btn--block btn--primary" data-popup-confirm>Delete</button>
+        <button class="popup__link" data-popup-close>Cancel</button>
       </div>
     </div>
   </div>`;
@@ -858,10 +890,11 @@ listView.querySelector(".list-group__add").addEventListener("click", () => {
   row.querySelectorAll("[data-icon]").forEach(el => el.innerHTML = svgIcon(el.dataset.icon));
   items.appendChild(row);
   bindRow(row);
+  updateTotals(); // sale del empty state si era el primer producto
   const field = row.querySelector("input");
   const done = () => {
     const name = field.value.trim();
-    if (!name) return row.remove();
+    if (!name) { row.remove(); return updateTotals(); }
     const p = document.createElement("p");
     p.className = "list-card__info"; p.textContent = name;
     field.replaceWith(p);
@@ -1080,8 +1113,8 @@ const sheetHTML = v => `
           </div>
         </section>
         <div class="sheet__disclaimer">
-          <p>DoveConviene non è responsabile del contenuto indicato nei volantini.</p>
-          <p>In caso di differenti informazioni tra questa sezione e il volantino, fare riferimento a quest'ultimo.</p>
+          <p>DoveConviene is not responsible for the content shown in the flyers.</p>
+          <p>If the information in this section differs from the flyer, please refer to the flyer.</p>
         </div>
       </div>
       <div class="sheet__home"></div>
@@ -1133,7 +1166,7 @@ const viewerHTML = (id, v) => `
       </div>
     </div>
     <div class="viewer__list${v.lista_prodotti.length ? "" : " viewer__list--empty"}">
-      <p class="viewer__empty">Your list for this flyer is empty</p>
+      ${carouselHTML("viewer__empty")}
       <div class="view-switch" data-view="list">
         <span class="view-switch__sel"></span>
         <button class="view-switch__btn" data-switch="list" aria-label="List view"><span class="icon" data-icon="list"></span></button>
@@ -1302,6 +1335,7 @@ document.querySelectorAll(".viewer__list").forEach(list => {
   list.querySelectorAll(".list-card").forEach(bindRow);
   const refreshEmpty = () => list.classList.toggle("viewer__list--empty", !list.querySelector(".list-card"));
   list.refresh = () => { refreshEmpty(); update(); };
+  bindEmptyCarousel(list.querySelector("[data-empty-carousel]"));
   list.querySelector("[data-delete-group]").addEventListener("click", () => openDeleteMenu(list));
   // Save en el sheet: añade / quita el producto de la lista de este folleto
   list.addProduct = (k, p) => {

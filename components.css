@@ -1048,3 +1048,24 @@ img { display: block; }
 .popup__footer { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-lg); padding: var(--spacing-xl) var(--spacing-xl) var(--spacing-3xl); }
 .popup__link { width: 100%; padding: 6px 16px; border: none; background: none; cursor: pointer; color: var(--color-content-default); font: 400 14px/20px var(--font-family); text-decoration: underline; }
 .popup__header .btn-icon { width: 48px; height: 48px; color: var(--color-content-subdued-icon); }
+
+/* Empty state de My savings list (Figma 150:3767): carrusel + Other products */
+.mylist__empty { display: none; }
+.mylist--empty .mylist__empty { display: flex; }
+.mylist--empty > .banner-review, .mylist--empty #mylist-tabs, .mylist--empty .mylist__summary,
+.mylist--empty .list-group:not([data-store="other"]),
+.mylist--empty [data-store="other"] .list-group__items, .mylist--empty [data-store="other"] .list-group__buttons { display: none; }
+.list-group__hint { display: none; font: var(--text-md); color: var(--color-content-default); }
+.mylist--empty .list-group__hint { display: block; }
+.empty-carousel { flex-direction: column; align-items: center; gap: var(--spacing-3xl); width: 100%; }
+.empty-carousel__track { display: flex; width: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.empty-carousel__track::-webkit-scrollbar { display: none; }
+.empty-carousel__slide { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--spacing-3xl); }
+.empty-carousel__art { width: 100%; height: 162px; object-fit: contain; }
+.empty-carousel__text { display: flex; flex-direction: column; gap: var(--spacing-xl); max-width: 343px; text-align: center; color: var(--color-content-default); }
+.empty-carousel__text h2 { font: var(--text-2xl); }
+.empty-carousel__text p { font: var(--text-md); }
+.page-control { display: flex; gap: var(--spacing-md); }
+.page-control__dot { width: 8px; height: 8px; padding: 0; border: none; border-radius: 50%; background: var(--color-content-subdued); cursor: pointer; }
+.page-control__dot.is-active { background: var(--color-surface-action-primary-default); }
+.viewer__list--empty > .empty-carousel { display: flex; padding: var(--spacing-3xl) 0; }
