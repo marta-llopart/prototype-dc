@@ -1023,3 +1023,28 @@ img { display: block; }
   60%, 100% { transform: translateX(180px) skewX(-20deg); }
 }
 @media (prefers-reduced-motion: reduce) { .viewer__next::after { animation: none; display: none; } }
+
+/* Papelera: action sheet iOS (Figma 147:3459) y popup de confirmación (Figma 147:3745) */
+#dialogs { position: fixed; top: 0; bottom: 0; z-index: 30; width: 100%; max-width: 375px; overflow: hidden; pointer-events: none; }
+.actionsheet, .popup-overlay { position: absolute; inset: 0; pointer-events: auto; display: flex; }
+.actionsheet[hidden], .popup-overlay[hidden], .actionsheet__btn[hidden] { display: none; }
+.actionsheet { background: rgba(0, 0, 0, .4); flex-direction: column; justify-content: flex-end; gap: 8px; padding: 0 8px 34px; }
+.actionsheet__buttons { display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: rgba(242, 242, 247, .92); -webkit-backdrop-filter: blur(40px); backdrop-filter: blur(40px); }
+.actionsheet__btn {
+  height: 56px; padding: 0; border: none; background: none; cursor: pointer; color: #000;
+  font: 400 17px/22px -apple-system, "SF Pro", system-ui, sans-serif; letter-spacing: -.43px;
+}
+.actionsheet__btn + .actionsheet__btn { border-top: .333px solid rgba(60, 60, 67, .36); }
+.actionsheet__cancel { border: none !important; border-radius: 14px; background: rgba(242, 242, 247, .92); -webkit-backdrop-filter: blur(40px); backdrop-filter: blur(40px); font-weight: 590; }
+.popup-overlay { background: rgba(40, 40, 50, .8); align-items: center; justify-content: center; }
+.popup {
+  width: 312px; background: var(--color-surface-default); border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-large); display: flex; flex-direction: column;
+}
+.popup__header { display: flex; justify-content: flex-end; }
+.popup__body { display: flex; flex-direction: column; gap: var(--spacing-md); padding: var(--spacing-xs) var(--spacing-xl); text-align: center; color: var(--color-content-default); }
+.popup__title { font: var(--text-xl-bold); }
+.popup__text { font: var(--text-md); }
+.popup__footer { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-lg); padding: var(--spacing-xl) var(--spacing-xl) var(--spacing-3xl); }
+.popup__link { width: 100%; padding: 6px 16px; border: none; background: none; cursor: pointer; color: var(--color-content-default); font: 400 14px/20px var(--font-family); text-decoration: underline; }
+.popup__header .btn-icon { width: 48px; height: 48px; color: var(--color-content-subdued-icon); }

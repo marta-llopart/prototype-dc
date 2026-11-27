@@ -740,15 +740,6 @@ const showListTab = tab => {
   updateTotals();
 };
 document.querySelectorAll("[data-listtab]").forEach(t => t.addEventListener("click", () => showListTab(t.dataset.listtab)));
-// Papelera: borra el grupo entero (y su pestaña)
-listView.querySelectorAll("[data-delete-group]").forEach(b => b.addEventListener("click", () => {
-  const g = b.closest(".list-group");
-  g.dataset.deleted = "true";
-  const tabs = document.querySelectorAll(`[data-listtab="${g.dataset.store}"]`);
-  tabs.forEach(t => t.hidden = true);
-  if (tabs[0]?.classList.contains("tab-line--selected")) return showListTab("all");
-  showListTab(listView.querySelector(".tab-line--selected[data-listtab]").dataset.listtab);
-}));
 // Switch lista / cuadrícula (de momento solo cambia el switch: aún no hay diseño de la vista cuadrícula)
 listView.querySelectorAll("[data-switch]").forEach(b => b.addEventListener("click", () => {
   b.closest(".view-switch").dataset.view = b.dataset.switch;
@@ -785,6 +776,74 @@ const removeFromMyList = (store, k) => {
   if (!row) return;
   row.remove(); refreshStore(g);
 };
+
+// Papelera de cada grupo (Figma 147:3459 + 147:3745): action sheet "Elimina offerte selezionate / Elimina lista …" → popup de confirmación → borrar.
+const dialogs = document.getElementById("dialogs");
+dialogs.innerHTML = `
+  <div class="actionsheet" data-actionsheet hidden>
+    <div class="actionsheet__buttons">
+      <button class="actionsheet__btn" data-as="selected">Elimina offerte selezionate</button>
+      <button class="actionsheet__btn" data-as="list">Elimina lista <span data-as-name></span></button>
+    </div>
+    <button class="actionsheet__btn actionsheet__cancel" data-as-cancel>Annulla</button>
+  </div>
+  <div class="popup-overlay" data-popup hidden>
+    <div class="popup" role="dialog" aria-modal="true" aria-labelledby="popup-title">
+      <div class="popup__header"><button class="btn-icon" data-popup-close aria-label="Close"><span class="icon" data-icon="close"></span></button></div>
+      <div class="popup__body">
+        <h2 id="popup-title" class="popup__title">Eliminare gli elementi selezionati?</h2>
+        <p class="popup__text">L’operazione non può essere annullata.</p>
+      </div>
+      <div class="popup__footer">
+        <button class="btn btn--large btn--block btn--primary" data-popup-confirm>Elimina</button>
+        <button class="popup__link" data-popup-close>Annulla</button>
+      </div>
+    </div>
+  </div>`;
+const actionSheet = dialogs.querySelector("[data-actionsheet]"), popup = dialogs.querySelector("[data-popup]");
+let deleteCtx = null; // { group, mode: "selected" | "list" }
+const groupName = g => g.classList.contains("viewer__list") ? viewers[g.closest(".viewer").dataset.viewerId].nome : g.dataset.store === "other" ? "Other products" : g.dataset.store === "expired" ? "Expired offers" : g.dataset.store;
+const closeDeleteDialogs = () => { actionSheet.hidden = true; popup.hidden = true; deleteCtx = null; };
+const deleteRows = (g, mode) => {
+  if (g.classList.contains("viewer__list")) { // My list del visor: también se quita de sheetSaved y de la My savings list general
+    const vd = viewers[g.closest(".viewer").dataset.viewerId];
+    [...g.querySelectorAll(mode === "list" ? ".list-card" : ".list-card.is-checked")].forEach(row => {
+      const k = row.dataset.key;
+      if (k) { sheetSaved.delete(k); removeFromMyList(vd.nome, k); g.removeProduct(k); } else row.remove();
+    });
+    return g.refresh();
+  }
+  const store = g.dataset.store, vid = Object.keys(viewers).find(id => viewers[id].nome === store);
+  const rows = [...g.querySelectorAll(mode === "list" ? ".list-card" : ".list-card.is-checked")];
+  rows.forEach(row => {
+    const k = row.dataset.key;
+    row.remove();
+    if (k && vid) { sheetSaved.delete(k); document.querySelector(`.viewer[data-viewer-id="${vid}"] .viewer__list`).removeProduct(k); } // el visor y su sheet se actualizan
+  });
+  if (g.classList.contains("list-group--store")) return refreshStore(g);
+  if (g.dataset.store !== "other") g.dataset.empty = String(!g.querySelector(".list-card")); // Expired offers vacío: se oculta
+  else if (mode === "list") g.dataset.deleted = "true";
+  const cur = document.querySelector(".tab-line--selected[data-listtab]");
+  showListTab(cur && !cur.hidden ? cur.dataset.listtab : "all");
+};
+const openDeleteMenu = g => {
+  deleteCtx = { group: g };
+  actionSheet.querySelector('[data-as="selected"]').hidden = !g.querySelector(".list-card.is-checked");
+  actionSheet.querySelector("[data-as-name]").textContent = groupName(g);
+  actionSheet.hidden = false;
+};
+listView.querySelectorAll("[data-delete-group]").forEach(b => b.addEventListener("click", () => openDeleteMenu(b.closest(".list-group"))));
+actionSheet.querySelectorAll("[data-as]").forEach(b => b.addEventListener("click", () => {
+  deleteCtx.mode = b.dataset.as; actionSheet.hidden = true; popup.hidden = false;
+}));
+actionSheet.addEventListener("click", e => { if (e.target === actionSheet) closeDeleteDialogs(); });
+actionSheet.querySelector("[data-as-cancel]").addEventListener("click", closeDeleteDialogs);
+popup.querySelectorAll("[data-popup-close]").forEach(b => b.addEventListener("click", closeDeleteDialogs));
+popup.querySelector("[data-popup-confirm]").addEventListener("click", () => {
+  const { group, mode } = deleteCtx;
+  closeDeleteDialogs();
+  deleteRows(group, mode);
+});
 
 // "Add product": añade al final de Other products una fila con campo de texto (Figma customProducts 71:3364).
 // Enter o salir del campo → se queda como producto normal; si está vacío, la fila desaparece.
@@ -925,7 +984,7 @@ document.querySelectorAll("[data-close-detail]").forEach(b => b.addEventListener
 const viewers = {
   lidl: {
     nome: "Lidl", logo: "img/logos/lidl.png", distanza: "13.8 km away",
-    img: "img/viewer/lidl-flyer.jpg", pagina: "1 of 32", validita: "Valid until Tuesday", lista: 4, next: "coop",
+    img: "img/viewer/lidl-flyer.jpg", pagina: "1 of 32", validita: "Valid until Tuesday", lista: 1, next: "coop",
     // Pestaña Products (Figma 101:3871): tarjetas cardProduct
     scadenza: "expires 05/18",
     prodotti: [
@@ -936,12 +995,9 @@ const viewers = {
       { nome: "Iceberg Lettuce", img: "img/viewer/products/lettuce.jpg", prezzo: 0.99, vecchio: 1.49, sconto: "-33%" },
       { nome: "Antichi Maestri - Grana Padano PDO Cubes", img: "img/viewer/products/grana.jpg", prezzo: 3.79, vecchio: 4.69, sconto: "-19%" },
     ],
-    // Pestaña My list (Figma 101:4078): la primera fila es el propio folleto (sin precio)
+    // Pestaña My list (Figma 101:4078): solo la fila del propio folleto (sin precio); el resto se añade con Save en el sheet
     lista_prodotti: [
       { nome: "", img: "img/viewer/list/flyer.jpg", prezzo: 0, qty: 1, folleto: true },
-      { key: "avocado", nome: "Avocado", img: "img/viewer/list/avocado.jpg", prezzo: 0.99, vecchio: 1.49, sconto: ["-33%", "teal-light"], qty: 3 },
-      { key: "milbona", nome: "Milbona - Quark High Protein", img: "img/viewer/list/milbona.jpg", prezzo: 1.29, vecchio: 2.58, sconto: ["-50%", "teal-light"], qty: 1 },
-      { key: "clementines", nome: "Calabrian Clementines PGI", img: "img/viewer/list/clementines.jpg", prezzo: 2.19, vecchio: 2.99, sconto: ["-26%", "teal-light"], qty: 1 },
     ],
     // posición (x, y) de cada pin "+" sobre la imagen de 375 × 602 (esquina superior izquierda del pin de 16 px)
     pins: [[60, 186], [60, 528], [60, 387.29], [180, 264], [172, 391], [291, 387], [287, 524], [164, 524], [291, 264], [60, 287]],
@@ -1244,7 +1300,9 @@ document.querySelectorAll(".viewer__list").forEach(list => {
     }));
   };
   list.querySelectorAll(".list-card").forEach(bindRow);
-  const refreshEmpty = () => list.classList.toggle("viewer__list--empty", !list.querySelector(".list-card:not(.list-card--flyer)"));
+  const refreshEmpty = () => list.classList.toggle("viewer__list--empty", !list.querySelector(".list-card"));
+  list.refresh = () => { refreshEmpty(); update(); };
+  list.querySelector("[data-delete-group]").addEventListener("click", () => openDeleteMenu(list));
   // Save en el sheet: añade / quita el producto de la lista de este folleto
   list.addProduct = (k, p) => {
     if (list.querySelector(`.list-card[data-key="${k}"]`)) return;
