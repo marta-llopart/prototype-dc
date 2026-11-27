@@ -752,6 +752,7 @@ listView.querySelectorAll("[data-delete-group]").forEach(b => b.addEventListener
 // Switch lista / cuadrícula (de momento solo cambia el switch: aún no hay diseño de la vista cuadrícula)
 listView.querySelectorAll("[data-switch]").forEach(b => b.addEventListener("click", () => {
   b.closest(".view-switch").dataset.view = b.dataset.switch;
+  listView.querySelector(".mylist").dataset.view = b.dataset.switch;
 }));
 listView.querySelectorAll("[data-close-review]").forEach(b => b.addEventListener("click", () => {
   b.closest(".banner-review").hidden = true;
