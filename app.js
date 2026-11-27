@@ -895,7 +895,7 @@ document.querySelectorAll("[data-close-detail]").forEach(b => b.addEventListener
 const viewers = {
   lidl: {
     nome: "Lidl", logo: "img/logos/lidl.png", distanza: "13.8 km away",
-    img: "img/viewer/lidl-flyer.jpg", pagina: "1 of 32", validita: "Valid until Tuesday", lista: 4,
+    img: "img/viewer/lidl-flyer.jpg", pagina: "1 of 32", validita: "Valid until Tuesday", lista: 4, next: "coop",
     // Pestaña Products (Figma 101:3871): tarjetas cardProduct
     scadenza: "expires 05/18",
     prodotti: [
@@ -915,6 +915,28 @@ const viewers = {
     ],
     // posición (x, y) de cada pin "+" sobre la imagen de 375 × 602 (esquina superior izquierda del pin de 16 px)
     pins: [[60, 186], [60, 528], [60, 387.29], [180, 264], [172, 391], [291, 387], [287, 524], [164, 524], [291, 264], [60, 287]],
+    // zonas pulsables sobre el folleto (px de la imagen de 353 × 602): [producto, x1, y1, x2, y2]
+    hotspots: [["clementines", 8, 128, 106, 224], ["lettuce", 8, 226, 106, 322], ["chicken", 118, 166, 254, 310], ["desantis", 256, 188, 347, 312],
+      ["avocado", 118, 318, 232, 424], ["grana", 234, 318, 347, 424], ["milbona", 8, 452, 120, 562], ["lego", 122, 478, 232, 566]],
+    // producto de cada pin (mismo orden que `pins`); null = aún sin detalle (gambas y rascador)
+    pinProducts: ["clementines", "milbona", null, "chicken", "avocado", "grana", null, "lego", "desantis", "lettuce"],
+    // Bottom sheet de detalle de producto (Figma 101:3412 → productDetailSheet 123:3025)
+    sheet: {
+      clementines: { nome: "Clementines", img: "img/viewer/sheet/clementines.jpg", prezzo: 2.49, vecchio: 4.19, sconto: "-40%" },
+      desantis:    { nome: "Desantis - Extra Virgin Olive Oil", img: "img/viewer/sheet/desantis.jpg", prezzo: 5.49 },
+      chicken:     { nome: "Chicken Leg Quarter", img: "img/viewer/sheet/chicken.jpg", prezzo: 6.89, vecchio: 8.99, sconto: "-23%" },
+      lego:        { nome: "Lego - \"Speed Champions\" Building Sets", img: "img/viewer/sheet/lego.jpg", prezzo: 19.99 },
+      lettuce:     { nome: "Iceberg Lettuce", img: "img/viewer/sheet/lettuce.jpg", prezzo: 0.99, vecchio: 1.49, sconto: "-33%" },
+      grana:       { nome: "Antichi Maestri - Grana Padano PDO Cubes", img: "img/viewer/sheet/grana.jpg", prezzo: 3.79, vecchio: 4.69, sconto: "-19%" },
+      avocado:     { nome: "Avocado", img: "img/viewer/sheet/avocado.jpg", prezzo: 0.99, vecchio: 1.49, sconto: "-33%" },
+      milbona:     { nome: "Milbona - Quark High Protein", img: "img/viewer/sheet/milbona.jpg", prezzo: 1.29, vecchio: 2.58, sconto: "-50%" },
+    },
+    negozio: {
+      indirizzo: "Via Margherita 20, Bologna", mappa: "img/viewer/sheet/map.jpg",
+      settimana: [["Monday", "08:00 / 13:00 - 15:00 / 21:00"], ["Tuesday", "08:00 / 13:00 - 15:00 / 21:00"], ["Wednesday", "08:00 / 13:00 - 15:00 / 21:00"],
+        ["Thursday", "08:00 / 13:00 - 15:00 / 21:00"], ["Friday", "08:00 / 13:00 - 15:00 / 21:00"], ["Saturday", "08:00 / 13:00 - 15:00 / 21:00"], ["Sunday", null]],
+      telefono: "051 4321 9876", centro: "C.C. Shopville Gran Reno",
+    },
     // Pages (Figma 108:532): miniaturas de las páginas del folleto
     pages: Array.from({ length: 15 }, (_, i) => `img/viewer/pages/page-${String(i + 1).padStart(2, "0")}.jpg`),
     // +Flyers (Figma 108:656 "Related flyers"): folletos de otros retailers
@@ -927,9 +949,57 @@ const viewers = {
       { img: "img/viewer/related/ipercoop.jpg",  logo: "img/viewer/related/logo-ipercoop.png",  retailer: "Ipercoop", distanza: "1.2 km", tag: null },
     ],
   },
+  // "Next flyer": otro folleto de la Home (de momento solo se ve su portada; sin pins, productos ni lista)
+  coop: {
+    nome: "Coop", logo: "img/logos/coop.png", distanza: "423 m away",
+    img: "img/home/g-coop.jpg", pagina: "1 of 24", validita: "Valid until Sunday", lista: 0, next: "lidl",
+    scadenza: "", prodotti: [], lista_prodotti: [], pins: [],
+    pages: ["img/home/g-coop.jpg"],
+    related: [],
+  },
 };
 // La imagen del folleto mide 353 × 602 y en el frame de Figma (375 × 602) empieza en x = 11
 const FLYER_W = 353, FLYER_H = 602, FLYER_X = 11;
+// Bottom sheet de detalle de producto (Figma 123:3025): el producto se rellena al pulsar un pin
+const sheetHTML = v => `
+    <aside class="sheet" aria-hidden="true">
+      <div class="sheet__header">
+        <span class="sheet__handle" data-sheet-close></span>
+        <button class="btn-icon sheet__close" data-sheet-close aria-label="Close"><span class="icon" data-icon="close"></span></button>
+      </div>
+      <div class="sheet__scroll">
+        <div class="sheet__product">
+          <p class="sheet__expires">${v.scadenza}</p>
+          <div class="sheet__img"><img src="" alt=""></div>
+          <p class="sheet__name"></p>
+          <div class="sheet__price-row">
+            <p class="sheet__price"></p>
+            <button class="btn btn--primary btn--small sheet__save" data-sheet-save>Save</button>
+          </div>
+          <div class="sheet__old-row"><span class="sheet__old"></span><span class="tag tag--md tag--teal-light sheet__tag"></span></div>
+        </div>
+        <section class="sheet__store">
+          <div class="sheet__store-title">
+            <div class="section__text"><h2>Nearest shop</h2></div>
+            <button class="btn btn--ghost btn--small">All shops</button>
+          </div>
+          <img class="sheet__map" src="${v.negozio.mappa}" alt="Map">
+          <div class="sheet__rows">
+            <div class="sheet__row"><span class="icon" data-icon="location"></span><p>${v.negozio.indirizzo}</p></div>
+            <div class="sheet__row sheet__row--top"><span class="icon" data-icon="time"></span>
+              <ul class="sheet__week">${v.negozio.settimana.map(([g, o], i) => `<li class="${i === 0 ? "is-today" : ""} ${o ? "" : "is-closed"}"><span>${g}</span><span>${o || "Closed"}</span></li>`).join("")}</ul>
+            </div>
+            <div class="sheet__row"><span class="icon" data-icon="phone"></span><p>${v.negozio.telefono}</p></div>
+            <div class="sheet__row"><span class="icon" data-icon="info"></span><p>${v.negozio.centro}</p></div>
+          </div>
+        </section>
+        <div class="sheet__disclaimer">
+          <p>DoveConviene non è responsabile del contenuto indicato nei volantini.</p>
+          <p>In caso di differenti informazioni tra questa sezione e il volantino, fare riferimento a quest'ultimo.</p>
+        </div>
+      </div>
+      <div class="sheet__home"></div>
+    </aside>`;
 const viewerHTML = (id, v) => `
   <section class="viewer" data-viewer-id="${id}" data-mode="flyer" hidden>
     <header class="viewer__header">
@@ -951,15 +1021,16 @@ const viewerHTML = (id, v) => `
       <nav class="tabs">
         <button class="tab-line tab-line--selected" data-viewer-tab="flyer">Flyer</button>
         <button class="tab-line" data-viewer-tab="products">Products</button>
-        <button class="tab-line" data-viewer-tab="list">My list <span class="tab-badge">${v.lista}</span></button>
+        <button class="tab-line" data-viewer-tab="list">My list${v.lista ? ` <span class="tab-badge">${v.lista}</span>` : ""}</button>
       </nav>
     </header>
     <div class="viewer__products">
-      <div class="viewer__products-title">
+      ${v.prodotti.length ? "" : `<p class="viewer__empty">No products available for this flyer yet</p>`}
+      <div class="viewer__products-title"${v.prodotti.length ? "" : " hidden"}>
         <div class="section__text"><h2>All flyer offers</h2></div>
         <span>${v.scadenza}</span>
       </div>
-      <label class="search">
+      <label class="search"${v.prodotti.length ? "" : " hidden"}>
         <span class="icon" data-icon="lens"></span>
         <input type="text" placeholder="Search products">
       </label>
@@ -975,7 +1046,8 @@ const viewerHTML = (id, v) => `
         </article>`).join("")}
       </div>
     </div>
-    <div class="viewer__list">
+    <div class="viewer__list${v.lista_prodotti.length ? "" : " viewer__list--empty"}">
+      <p class="viewer__empty">Your list for this flyer is empty</p>
       <div class="view-switch" data-view="list">
         <span class="view-switch__sel"></span>
         <button class="view-switch__btn" data-switch="list" aria-label="List view"><span class="icon" data-icon="list"></span></button>
@@ -999,7 +1071,9 @@ const viewerHTML = (id, v) => `
       </div>
       <div class="viewer__flyer">
           <img src="${v.img}" alt="${v.nome} flyer">
-          ${v.pins.map(([x, y]) => `<span class="viewer__pin" style="left:${((x + 8 - FLYER_X) / FLYER_W * 100).toFixed(2)}%;top:${((y + 8) / FLYER_H * 100).toFixed(2)}%"></span>`).join("")}
+          ${(v.hotspots || []).map(([k, x1, y1, x2, y2]) => `<button class="viewer__hot" style="left:${(x1 / FLYER_W * 100).toFixed(2)}%;top:${(y1 / FLYER_H * 100).toFixed(2)}%;width:${((x2 - x1) / FLYER_W * 100).toFixed(2)}%;height:${((y2 - y1) / FLYER_H * 100).toFixed(2)}%" data-pin-product="${k}" aria-label="${v.sheet[k].nome}"></button>`).join("")}
+          ${v.pins.map(([x, y], i) => { const k = v.pinProducts && v.pinProducts[i], pos = `left:${((x + 8 - FLYER_X) / FLYER_W * 100).toFixed(2)}%;top:${((y + 8) / FLYER_H * 100).toFixed(2)}%`;
+            return k ? `<button class="viewer__pinbtn" style="${pos}" data-pin-product="${k}" aria-label="${v.sheet[k].nome}"><span class="viewer__pin"></span></button>` : `<span class="viewer__pinbtn viewer__pinbtn--inert" style="${pos}"><span class="viewer__pin"></span></span>`; }).join("")}
       </div>
     </div>
     <div class="viewer__bar">
@@ -1007,9 +1081,10 @@ const viewerHTML = (id, v) => `
         <button class="viewer__bar-tab" data-viewer-pages><span class="icon" data-icon="pages"></span>Pages</button>
         <button class="viewer__bar-tab" data-viewer-related><span class="icon" data-icon="flyer"></span>+Flyers</button>
       </div>
-      <button class="btn btn--primary btn--small viewer__next">Next flyer</button>
+      <button class="btn btn--primary btn--small viewer__next" data-viewer-next="${v.next || ""}">Next flyer</button>
     </div>
     <div class="viewer__home"></div>
+    ${v.negozio ? sheetHTML(v) : ""}
   </section>`;
 // Related flyers (Figma 108:656): pantalla blanca que entra encima del visor al pulsar "+Flyers"
 const relatedHTML = (id, v) => `
@@ -1026,16 +1101,26 @@ const relatedHTML = (id, v) => `
   </section>`;
 document.getElementById("viewers").innerHTML = Object.entries(viewers).map(([id, v]) => viewerHTML(id, v) + relatedHTML(id, v)).join("");
 
-const openViewer = id => {
+const openViewer = (id, from) => {
   const v = document.querySelector(`.viewer[data-viewer-id="${id}"]`);
   if (!v) return;
+  // desde "Next flyer": el nuevo visor entra encima y, al terminar, el anterior se cierra sin animación
+  if (from) v.addEventListener("transitionend", e => {
+    if (e.target !== v) return;
+    const rel = document.querySelector(`.related[data-related-id="${from.dataset.viewerId}"]`);
+    [from, rel].forEach(el => { el.style.transition = "none"; el.classList.remove("is-open"); el.hidden = true; el.getBoundingClientRect(); el.style.transition = ""; });
+  }, { once: true });
   v.hidden = false;
   setViewerMode(v, "flyer");
   v.getBoundingClientRect(); // fuerza el punto de partida para que se vea la animación
+  // los pins (+) parpadean 3 veces y desaparecen cada vez que se abre el visor
+  v.classList.remove("pins-blink"); void v.offsetWidth; v.classList.add("pins-blink");
+  closeSheet(v);
   v.classList.add("is-open");
   document.body.style.overflow = "hidden";
 };
 const closeViewer = v => {
+  closeSheet(v);
   const rel = document.querySelector(`.related[data-related-id="${v.dataset.viewerId}"]`);
   rel.classList.remove("is-open"); rel.hidden = true;
   v.classList.remove("is-open");
@@ -1043,7 +1128,43 @@ const closeViewer = v => {
   document.body.style.overflow = "";
 };
 // Modo del visor: "flyer" (el folleto) o "pages" (rejilla de miniaturas, Figma 108:532)
+// Bottom sheet de producto: se abre al pulsar un pin del folleto
+const sheetSaved = new Set();
+const closeSheet = v => {
+  const sh = v.querySelector(".sheet");
+  if (!sh) return;
+  sh.classList.remove("is-open"); sh.setAttribute("aria-hidden", "true");
+};
+const openSheet = (v, key) => {
+  const sh = v.querySelector(".sheet"), p = viewers[v.dataset.viewerId].sheet[key];
+  if (!sh || !p) return;
+  sh.dataset.key = key;
+  sh.querySelector(".sheet__img img").src = p.img;
+  sh.querySelector(".sheet__img img").alt = p.nome;
+  sh.querySelector(".sheet__name").textContent = p.nome;
+  sh.querySelector(".sheet__price").textContent = euro(p.prezzo);
+  sh.querySelector(".sheet__old-row").hidden = !p.vecchio;
+  sh.querySelector(".sheet__old").textContent = p.vecchio ? euro(p.vecchio) : "";
+  sh.querySelector(".sheet__tag").textContent = p.sconto || "";
+  paintSave(sh);
+  sh.querySelector(".sheet__scroll").scrollTop = 0;
+  sh.style.top = (v.querySelector(".viewer__header").offsetHeight + 8) + "px"; // 8 px por debajo del header, como en Figma
+  sh.classList.add("is-open"); sh.setAttribute("aria-hidden", "false");
+};
+const paintSave = sh => {
+  const on = sheetSaved.has(sh.dataset.key), b = sh.querySelector("[data-sheet-save]");
+  b.textContent = on ? "Saved" : "Save";
+  b.classList.toggle("btn--primary", !on); b.classList.toggle("btn--secondary", on);
+};
+document.querySelectorAll("[data-pin-product]").forEach(b => b.addEventListener("click", () => openSheet(b.closest(".viewer"), b.dataset.pinProduct)));
+document.querySelectorAll("[data-sheet-close]").forEach(b => b.addEventListener("click", () => closeSheet(b.closest(".viewer"))));
+document.querySelectorAll("[data-sheet-save]").forEach(b => b.addEventListener("click", () => {
+  const sh = b.closest(".sheet"), k = sh.dataset.key;
+  sheetSaved.has(k) ? sheetSaved.delete(k) : sheetSaved.add(k);
+  paintSave(sh);
+}));
 const setViewerMode = (v, mode) => {
+  closeSheet(v);
   v.dataset.mode = mode;
   v.querySelector(".viewer__pages").scrollTop = 0;
   v.querySelector(".viewer__products").scrollTop = 0;
@@ -1088,11 +1209,16 @@ document.querySelectorAll(".viewer__list").forEach(list => {
 // Flecha atrás: desde Pages vuelve al folleto; desde el folleto cierra el visor
 document.querySelectorAll("[data-close-viewer]").forEach(b => b.addEventListener("click", () => {
   const v = b.closest(".viewer");
-  if (v.dataset.mode === "pages") setViewerMode(v, "flyer"); else closeViewer(v);
+  if (v.querySelector(".sheet.is-open")) closeSheet(v);
+  else if (v.dataset.mode === "pages") setViewerMode(v, "flyer"); else closeViewer(v);
 }));
 document.querySelectorAll("[data-viewer-pages]").forEach(b => b.addEventListener("click", () => setViewerMode(b.closest(".viewer"), "pages")));
 // Pulsar una miniatura vuelve al folleto (de momento solo hay la imagen de la primera página)
 document.querySelectorAll("[data-viewer-page]").forEach(b => b.addEventListener("click", () => setViewerMode(b.closest(".viewer"), "flyer")));
+// "Next flyer": abre el siguiente visor (portada de otro folleto de la Home)
+document.querySelectorAll("[data-viewer-next]").forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.viewerNext) openViewer(b.dataset.viewerNext, b.closest(".viewer"));
+}));
 // "+Flyers": Related flyers entra desde la derecha; su flecha atrás lo cierra
 document.querySelectorAll("[data-viewer-related]").forEach(b => b.addEventListener("click", () => {
   const rel = document.querySelector(`.related[data-related-id="${b.closest(".viewer").dataset.viewerId}"]`);

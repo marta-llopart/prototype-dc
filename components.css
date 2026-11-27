@@ -829,11 +829,30 @@ img { display: block; }
 }
 .viewer__tag--dark { background: var(--color-grey-950); }
 /* pinFlyer: círculo blanco con borde oscuro y "+" */
+.viewer__hot {
+  position: absolute; padding: 0; border: none; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.viewer__hot:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.viewer__pinbtn {
+  position: absolute; width: 36px; height: 36px; transform: translate(-50%, -50%); padding: 0;
+  display: flex; align-items: center; justify-content: center; background: none; border: none; cursor: pointer;
+}
+.viewer__pinbtn--inert { cursor: default; }
 .viewer__pin {
-  position: absolute; width: 16px; height: 16px; box-sizing: border-box; transform: translate(-50%, -50%);
+  position: relative; display: block; width: 16px; height: 16px; box-sizing: border-box; flex-shrink: 0;
   border-radius: 50%; background: #fff; border: 2px solid var(--color-grey-900, #23232c);
   box-shadow: 0 2px 4px 0 #2828320d, 0 4px 6px 0 #2828321f;
 }
+/* parpadean 3 veces y desaparecen (se reinicia al abrir el visor) */
+.viewer.pins-blink .viewer__pinbtn { animation: viewer-pin-blink 3.2s ease-in-out 1 forwards; }
+@keyframes viewer-pin-blink {
+  0%, 24%, 48%, 72% { opacity: 1; }
+  12%, 36%, 60% { opacity: 0; }
+  82% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { .viewer.pins-blink .viewer__pinbtn { animation: none; } }
 .viewer__pin::before, .viewer__pin::after {
   content: ""; position: absolute; left: 50%; top: 50%; background: var(--color-grey-950); border-radius: 1px;
 }
@@ -906,6 +925,59 @@ img { display: block; }
 .list-card--flyer { min-height: 124px; }
 /* espacio final para que no tape el home indicator */
 .viewer__products::after, .viewer__list::after { content: ""; flex: 0 0 var(--spacing-xl); }
+
+/* visor sin productos / sin lista */
+.viewer__empty { display: none; font: var(--text-md); color: var(--color-content-subdued); text-align: center; padding: var(--spacing-3xl) 0; }
+.viewer__products > .viewer__empty { display: block; }
+.viewer__products [hidden] { display: none; }
+.viewer__list--empty > :not(.viewer__empty) { display: none; }
+.viewer__list--empty > .viewer__empty { display: block; }
+
+/* Bottom sheet de producto (Figma 123:3025): sube desde abajo, 8 px por debajo del header */
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; top: 136px; z-index: 1;
+  display: flex; flex-direction: column; background: var(--color-surface-default);
+  border: 1px solid var(--color-border-default); border-bottom: none; border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  box-shadow: 0 -4px 7.5px rgba(40, 40, 50, .12), 0 -2px 2px rgba(40, 40, 50, .05);
+  transform: translateY(100%); visibility: hidden;
+  transition: transform .35s cubic-bezier(.32, .72, 0, 1), visibility 0s .35s;
+}
+.sheet.is-open { transform: none; visibility: visible; transition: transform .35s cubic-bezier(.32, .72, 0, 1), visibility 0s; }
+.sheet__header { position: relative; flex-shrink: 0; height: 48px; display: flex; justify-content: flex-end; }
+.sheet__handle { position: absolute; top: 8px; left: 50%; width: 32px; height: 4px; margin-left: -16px; border-radius: 2.5px; background: var(--color-content-accent-neutral-subtle, #cdcdd7); cursor: pointer; }
+.sheet__close { width: 48px; height: 48px; color: var(--color-content-subdued-icon); }
+.sheet__scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--spacing-xl); padding-bottom: 40px; }
+.sheet__scroll > * { flex-shrink: 0; }
+.sheet__product { display: flex; flex-direction: column; gap: var(--spacing-md); padding: 0 var(--spacing-xl); }
+.sheet__expires { font: var(--text-xs); color: var(--color-content-subdued); text-align: right; }
+.sheet__img { height: 144px; display: flex; align-items: center; justify-content: center; }
+.sheet__img img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-sm); display: block; }
+.sheet__name { font: var(--text-md); color: var(--color-content-default); overflow-wrap: anywhere; }
+.sheet__price-row { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-md); }
+.sheet__price { font: var(--text-xl-bold); color: var(--color-content-default); white-space: nowrap; }
+.sheet__save { min-width: 80px; }
+.sheet__old-row { display: flex; align-items: center; gap: var(--spacing-md); height: 20px; margin-top: calc(var(--spacing-md) * -1 + var(--spacing-xs)); }
+.sheet__old-row[hidden] { display: none; }
+.sheet__old { font: var(--text-sm); color: var(--color-content-subdued); text-decoration: line-through; white-space: nowrap; }
+.sheet__tag:empty { display: none; }
+.sheet__store { display: flex; flex-direction: column; gap: var(--spacing-xl); padding: 0 var(--spacing-xl); }
+.sheet__store-title { display: flex; align-items: center; gap: var(--spacing-xl); height: 32px; }
+.sheet__store-title .section__text { flex: 1; min-width: 0; }
+.sheet__map { width: 100%; height: 130px; object-fit: cover; border-radius: var(--radius-sm); display: block; }
+.sheet__rows { display: flex; flex-direction: column; gap: var(--spacing-xl); }
+.sheet__row { display: flex; gap: var(--spacing-md); align-items: center; font: var(--text-sm); color: var(--color-content-default); }
+.sheet__row--top { align-items: flex-start; }
+.sheet__row .icon { flex-shrink: 0; }
+.sheet__week { list-style: none; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-md); }
+.sheet__week li { display: flex; justify-content: space-between; gap: var(--spacing-xl); white-space: nowrap; }
+.sheet__week li.is-today { font: var(--text-sm-bold); }
+.sheet__week li.is-closed { color: var(--color-content-subdued); }
+.sheet__disclaimer { display: flex; flex-direction: column; margin: 0 var(--spacing-xl); padding-top: var(--spacing-xl); border-top: 2px solid var(--color-border-default); font: var(--caption); color: var(--color-content-default); }
+.sheet__home { height: 12px; flex-shrink: 0; }
+@media (min-width: 500px) {
+  .sheet__home { display: flex; height: 34px; justify-content: center; align-items: flex-end; padding-bottom: 8px; box-sizing: border-box; }
+  .sheet__home::after { content: ""; width: 134px; height: 5px; border-radius: 100px; background: #000; }
+}
 
 /* Related flyers (Figma 108:656): pantalla blanca encima del visor */
 .related {
