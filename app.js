@@ -137,6 +137,7 @@ const TAGS = {
   arrivo: '<span class="tag tag--purple">Coming soon</span>',
   scade:  '<span class="tag tag--orange">-2 days</span>',
   scade5: '<span class="tag tag--orange">-5 days</span>',
+  scade3: '<span class="tag tag--orange">-3 days</span>',
 };
 
 // flyerCard — size "small" (132) o "default" (164)
@@ -237,6 +238,77 @@ document.querySelectorAll(".swipe-hint").forEach(h => {
   const hide = () => h.classList.add("is-hidden");
   c.addEventListener("scroll", hide, { once: true, passive: true });
   c.addEventListener("pointerdown", hide, { once: true });
+});
+
+// =========================================================
+// CATEGORÍA "Electronics" — Figma iPhone_CATEGORY (50:5071)
+// Al pulsar el chip Electronics se sustituyen las secciones de la Home por esta rejilla
+// (buscador, chips y stories se quedan igual). Pulsar "Featured" vuelve a la Home.
+// =========================================================
+const CAT = n => `img/category/${n}`;
+const catLogo = n => CAT(`logo-${n}.png`);
+const categoryFlyers = {
+  electronics: [
+    fc(CAT("unieuro-bf.jpg"),   "Unieuro",     "978 m", "nuovo",  LOGOS.unieuro),
+    fc(CAT("unieuro-news.jpg"), "Unieuro",     "978 m", null,     LOGOS.unieuro),
+    fc(CAT("unieuro-gta.jpg"),  "Unieuro",     "978 m", "scade5", LOGOS.unieuro),
+    fc(CAT("gaer.jpg"),         "Gaer",        "24 km", "nuovo",  catLogo("gaer")),
+    fc(CAT("mediaworld.jpg"),   "MediaWorld",  "2.5 km", "nuovo", LG("mediaworld")),
+    { pub: true },
+    fc(CAT("trony.jpg"),        "Trony",       "7.2 km", null,    LG("trony")),
+    fc(CAT("expert.jpg"),       "Expert",      "2.6 km", "scade3", catLogo("expert")),
+    fc(CAT("euronics.jpg"),     "Euronics",    "978 m", null,     catLogo("euronics")),
+    fc(CAT("mondoffice.jpg"),   "Mondooffice", "978 m", null,     catLogo("mondoffice")),
+  ],
+};
+
+document.getElementById("category-view").innerHTML = `
+  <section class="section category">
+    <div class="savings__sort category__sort">Sort by:
+      <button class="btn btn--ghost btn--small" data-sort-open aria-haspopup="dialog"><span data-sort-label>Suggested</span> <span class="icon icon--sm" data-icon="expandMore"></span></button>
+    </div>
+    <div class="flyer-grid category__grid"></div>
+  </section>`;
+
+// Orden de la rejilla según "Sort by" (el anuncio nativo se queda siempre en su hueco, la posición 6):
+// Suggested = orden original · Most recent = primero los "New" · Expiring soon = primero los que caducan antes (-3 days, -5 days)
+// · Alphabetical = por nombre de retailer A-Z. En todos los casos, a igualdad se mantiene el orden original.
+const DAYS_LEFT = { scade3: 3, scade5: 5 };
+const sortComparators = [
+  null,
+  (a, b) => (b.tag === "nuovo") - (a.tag === "nuovo"),
+  (a, b) => (DAYS_LEFT[a.tag] ?? Infinity) - (DAYS_LEFT[b.tag] ?? Infinity),
+  (a, b) => a.retailer.localeCompare(b.retailer),
+];
+const renderCategoryGrid = (sortIdx = 0) => {
+  const all = categoryFlyers.electronics;
+  const pubAt = all.findIndex(x => x.pub);
+  const cmp = sortComparators[sortIdx];
+  const flyers = all.filter(x => !x.pub).map((x, i) => ({ x, i }));
+  if (cmp) flyers.sort((a, b) => cmp(a.x, b.x) || a.i - b.i);
+  const ordered = flyers.map(f => f.x);
+  ordered.splice(pubAt, 0, all[pubAt]);
+  document.querySelector(".category__grid").innerHTML = ordered.map(x => x.pub ? pubNative() : flyerCard(x, "default")).join("");
+};
+renderCategoryGrid();
+
+// Chips: Featured = Home completa · Electronics = esta pantalla. El resto de chips aún no tienen diseño.
+const showCategory = nome => {
+  const electronics = nome === "Electronics";
+  document.getElementById("sections").hidden = electronics;
+  document.getElementById("category-view").hidden = !electronics;
+  document.querySelectorAll("#cat-tabs .cat-tab").forEach(c => {
+    const on = c.textContent.trim() === nome;
+    c.classList.toggle("cat-tab--selected", on);
+    c.setAttribute("aria-pressed", on);
+  });
+  window.scrollTo(0, 0);
+};
+document.getElementById("cat-tabs").addEventListener("click", e => {
+  const chip = e.target.closest(".cat-tab");
+  if (!chip) return;
+  const nome = chip.textContent.trim();
+  if (nome === "Featured" || nome === "Electronics") showCategory(nome);
 });
 
 // =========================================================
@@ -1390,6 +1462,45 @@ document.addEventListener("keydown", e => {
   const card = e.target.closest && e.target.closest("[data-viewer]");
   if (card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openViewer(card.dataset.viewer); }
 });
+
+// Bottom sheet "Sort by" de la categoría (Figma sheet 50:5181 + overlay 50:5180): sube desde abajo y oscurece el fondo.
+// Elegir una opción cambia la etiqueta del botón, reordena la rejilla (renderCategoryGrid) y cierra el sheet.
+const sortOptions = ["Suggested", "Most recent", "Expiring soon", "Alphabetical"];
+let sortSelected = 0;
+dialogs.insertAdjacentHTML("beforeend", `
+  <div class="sort-overlay" data-sortsheet aria-hidden="true">
+    <div class="sort-sheet" role="dialog" aria-modal="true" aria-labelledby="sort-title">
+      <div class="sheet__header">
+        <span class="sheet__handle" data-sort-close></span>
+        <button class="btn-icon sheet__close" data-sort-close aria-label="Close"><span class="icon" data-icon="close"></span></button>
+      </div>
+      <div class="sort-sheet__content">
+        <h2 id="sort-title" class="sort-sheet__title">Sort by</h2>
+        <div class="sort-sheet__list" role="radiogroup" aria-labelledby="sort-title">
+          ${sortOptions.map((o, i) => `<button class="sort-option" role="radio" aria-checked="${i === 0}" data-sort-option="${i}"><span class="sort-option__radio"></span>${o}</button>`).join("")}
+        </div>
+      </div>
+      <div class="sort-sheet__footer"></div>
+    </div>
+  </div>`);
+const sortSheet = dialogs.querySelector("[data-sortsheet]");
+const setSortSheet = open => {
+  sortSheet.classList.toggle("is-open", open);
+  sortSheet.setAttribute("aria-hidden", !open);
+  if (open) sortSheet.querySelector(`[data-sort-option="${sortSelected}"]`).focus({ preventScroll: true });
+};
+document.querySelectorAll("[data-sort-open]").forEach(b => b.addEventListener("click", () => setSortSheet(true)));
+sortSheet.addEventListener("click", e => {
+  if (e.target === sortSheet || e.target.closest("[data-sort-close]")) return setSortSheet(false);
+  const opt = e.target.closest("[data-sort-option]");
+  if (!opt) return;
+  sortSelected = +opt.dataset.sortOption;
+  sortSheet.querySelectorAll("[data-sort-option]").forEach(o => o.setAttribute("aria-checked", o === opt));
+  document.querySelectorAll("[data-sort-label]").forEach(l => l.textContent = sortOptions[sortSelected]);
+  renderCategoryGrid(sortSelected);
+  setTimeout(() => setSortSheet(false), 150);
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && sortSheet.classList.contains("is-open")) setSortSheet(false); });
 
 // =========================================================
 // BOTTOM NAV — cambiar de página (Home ↔ Favorites ↔ My cards ↔ My list ↔ Profile)

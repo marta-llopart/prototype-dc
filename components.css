@@ -1069,3 +1069,43 @@ img { display: block; }
 .page-control__dot { width: 8px; height: 8px; padding: 0; border: none; border-radius: 50%; background: var(--color-content-subdued); cursor: pointer; }
 .page-control__dot.is-active { background: var(--color-surface-action-primary-default); }
 .viewer__list--empty > .empty-carousel { display: flex; padding: var(--spacing-3xl) 0; }
+
+/* Categoría Electronics (Figma 50:5071): fila "Sort by" + rejilla de folletos */
+.category__sort { padding-right: var(--spacing-xl); margin-bottom: var(--spacing-xl); }
+
+/* Sort by (Figma sheet 50:5181 + overlay 50:5180): bottom sheet con overlay oscuro */
+.sort-overlay {
+  position: absolute; inset: 0; z-index: 1; background: rgba(40, 40, 50, .8);
+  display: flex; flex-direction: column; justify-content: flex-end;
+  opacity: 0; visibility: hidden; pointer-events: auto;
+  transition: opacity .25s ease, visibility 0s .35s;
+}
+.sort-overlay.is-open { opacity: 1; visibility: visible; transition: opacity .25s ease, visibility 0s; }
+.sort-sheet {
+  display: flex; flex-direction: column; background: var(--color-surface-default);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  box-shadow: 0 -4px 7.5px rgba(40, 40, 50, .12), 0 -2px 2px rgba(40, 40, 50, .05);
+  transform: translateY(100%); transition: transform .35s cubic-bezier(.32, .72, 0, 1);
+}
+.sort-overlay.is-open .sort-sheet { transform: none; }
+.sort-sheet__content { display: flex; flex-direction: column; gap: var(--spacing-xl); padding: var(--spacing-xs) var(--spacing-xl); }
+.sort-sheet__title { font: var(--text-xl-bold); color: var(--color-content-default); }
+.sort-sheet__list { display: flex; flex-direction: column; }
+.sort-option {
+  display: flex; align-items: center; gap: var(--spacing-md); width: 100%; height: 56px; padding: 0;
+  border: none; background: none; cursor: pointer; text-align: left;
+  font: var(--text-md); color: var(--color-content-default);
+}
+.sort-option__radio { position: relative; flex-shrink: 0; width: 24px; height: 24px; }
+.sort-option__radio::before {
+  content: ""; position: absolute; inset: 3px; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid var(--color-content-default);
+}
+.sort-option[aria-checked="true"] .sort-option__radio::before { border-color: var(--color-surface-action-primary-default); }
+.sort-option[aria-checked="true"] .sort-option__radio::after {
+  content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--color-surface-action-primary-default);
+}
+.sort-sheet__footer { position: relative; height: 40px; flex-shrink: 0; }
+@media (min-width: 500px) {
+  .sort-sheet__footer::after { content: ""; position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 100px; background: #000; }
+}
