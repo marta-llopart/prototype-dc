@@ -1666,7 +1666,7 @@ document.getElementById("search-screen").insertAdjacentHTML("beforeend", `
       </div>
       <div class="search-results__body" data-results-body></div>
     </div>
-    <button class="btn btn--large btn--primary search-results__save" type="button"><span class="icon" data-icon="notification"></span>Save search</button>
+    <button class="btn btn--large btn--primary search-results__save" type="button" aria-label="Save search"><span class="icon" data-icon="bellHeart"></span><span class="search-results__save-label">Save search</span></button>
     <div class="search-screen__home"></div>
   </section>`);
 const resultsScreen = document.querySelector(".search-results");
@@ -1712,6 +1712,7 @@ const openResults = name => {
     <div class="result-list">${[5, 6, 7].map(i => resultCard(name, i)).join("")}</div>`;
   paintIcons(resultsScreen);
   resultsScreen.querySelector(".search-results__scroll").scrollTop = 0;
+  resultsScreen.querySelector(".search-results__save").classList.remove("is-collapsed");
   resultsScreen.setAttribute("aria-hidden", "false");
   resultsScreen.getBoundingClientRect();
   resultsScreen.classList.add("is-open");
@@ -1720,6 +1721,18 @@ const openResults = name => {
   save.classList.remove("is-ringing");
   clearTimeout(save._ring); save._ring = setTimeout(() => save.classList.add("is-ringing"), 900);
 };
+// "Save search" se reduce a un icono (Figma 183:4574) al bajar por la lista y vuelve a su tamaño al subir o llegar arriba
+{
+  const scroller = resultsScreen.querySelector(".search-results__scroll"), saveBtn = resultsScreen.querySelector(".search-results__save");
+  let lastTop = 0;
+  scroller.addEventListener("scroll", () => {
+    const top = scroller.scrollTop, delta = top - lastTop;
+    if (top <= 8) saveBtn.classList.remove("is-collapsed");
+    else if (delta > 6) saveBtn.classList.add("is-collapsed");
+    else if (delta < -6) saveBtn.classList.remove("is-collapsed");
+    if (Math.abs(delta) > 6 || top <= 8) lastTop = top;
+  }, { passive: true });
+}
 const closeResults = immediate => {
   if (immediate) { resultsScreen.style.transition = "none"; }
   resultsScreen.classList.remove("is-open");

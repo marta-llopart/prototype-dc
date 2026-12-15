@@ -1252,6 +1252,12 @@ img { display: block; }
 }
 @media (min-width: 500px) { .search-results__save { bottom: 50px; } }
 .search-results__save .icon { width: 24px; height: 24px; transform-origin: 50% 8%; }
+/* Reducido a icono (Figma 183:4574): círculo de 48 px; la etiqueta se pliega con una transición suave */
+.search-results__save { transition: padding .25s ease, gap .25s ease; }
+.search-results__save-label { display: inline-block; max-width: 120px; overflow: hidden; white-space: nowrap; transition: max-width .25s ease, opacity .2s ease; }
+.search-results__save.is-collapsed { min-width: 0; gap: 0; padding-left: calc(var(--spacing-lg) - 1px); padding-right: calc(var(--spacing-lg) - 1px); }
+.search-results__save.is-collapsed .search-results__save-label { max-width: 0; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .search-results__save, .search-results__save-label { transition: none; } }
 .search-results__save.is-ringing .icon { animation: bell-ring 1s ease-in-out 1; }
 @keyframes bell-ring {
   0%, 100% { transform: rotate(0); } 15% { transform: rotate(18deg); } 30% { transform: rotate(-16deg); }
