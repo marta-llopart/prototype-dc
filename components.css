@@ -1109,3 +1109,52 @@ img { display: block; }
 @media (min-width: 500px) {
   .sort-sheet__footer::after { content: ""; position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 100px; background: #000; }
 }
+
+
+/* =========================================================
+   SEARCH SCREEN — Figma "iPhone_SEARCH_first-phase" (178:2874)
+   Entra desde la derecha al pulsar el buscador de la Home
+   ========================================================= */
+#search-screen {
+  position: fixed; top: 0; bottom: 0; z-index: 22;
+  width: 100%; max-width: 375px;
+  overflow: hidden; pointer-events: none;
+}
+.search-screen {
+  position: absolute; inset: 0; pointer-events: auto;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--color-surface-neutral);
+  transform: translateX(100%);
+  transition: transform .35s cubic-bezier(.32, .72, 0, 1);
+}
+.search-screen.is-open { transform: none; }
+.search-screen > * { flex-shrink: 0; }
+.search-screen .status-bar { position: relative; }
+.search-screen__body {
+  flex: 1; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--spacing-3xl);
+  padding: var(--spacing-xl);
+}
+.search-screen__home { height: 12px; }
+@media (min-width: 500px) {
+  .search-screen__home { display: flex; height: 34px; justify-content: center; align-items: flex-end; padding-bottom: 8px; box-sizing: border-box; }
+  .search-screen__home::after { content: ""; width: 134px; height: 5px; border-radius: 100px; background: #000; }
+}
+.search-group { display: flex; flex-direction: column; gap: var(--spacing-xl); }
+.search-group__title { display: flex; align-items: center; gap: var(--spacing-md); }
+.search-group__text { flex: 1; display: flex; flex-direction: column; gap: var(--spacing-xs); }
+.search-group__text h2 { font: var(--text-md-bold); color: var(--color-content-default); }
+.search-group__text::after {
+  content: ""; width: 24px; height: 2px; border-radius: 2px;
+  background: var(--color-surface-action-primary-default);
+}
+.search-group__clear { padding: var(--spacing-sm) 0; border: none; background: transparent; cursor: pointer; font: var(--text-sm-bold); color: var(--color-content-action-ghost-default); }
+.search-group__rows { display: flex; flex-direction: column; gap: var(--spacing-xs); }
+.search-row {
+  display: flex; align-items: center; gap: var(--spacing-md); height: 48px; width: 100%;
+  padding: 0 var(--spacing-md) 0 var(--spacing-xl); border: none; border-radius: var(--radius-md);
+  background: var(--color-surface-default); cursor: pointer; text-align: left;
+  font: var(--text-md); color: var(--color-content-subdued);
+}
+.search-row__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-row .icon { color: var(--color-content-subdued-icon); }

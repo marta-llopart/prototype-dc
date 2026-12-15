@@ -1533,6 +1533,57 @@ document.querySelectorAll("[data-goto]").forEach(a => a.addEventListener("click"
   showPage(a.dataset.goto);
 }));
 
+// =========================================================
+// SEARCH SCREEN — Figma "iPhone_SEARCH_first-phase" (178:2874)
+// Se abre al pulsar el buscador de la Home; la flecha atrás la cierra.
+// =========================================================
+const searchGroups = [
+  { id: "stores",   title: "Most searched stores",   rows: ["Lidl", "Coop", "Conad"] },
+  { id: "recent",   title: "Recent searches",        rows: ["Milk", "Pasta", "Olive oil"], clear: true },
+  { id: "products", title: "Most searched products", rows: ["Eggs", "Coffee", "Butter", "Eurospin", "Penny"] },
+];
+const searchRow = t => `<button class="search-row"><span class="icon" data-icon="lens"></span><span class="search-row__text">${t}</span><span class="icon" data-icon="chevronRight"></span></button>`;
+const searchGroupHTML = g => `
+  <section class="search-group" data-search-group="${g.id}">
+    <div class="search-group__title">
+      <div class="search-group__text"><h2>${g.title}</h2></div>
+      ${g.clear ? `<button class="search-group__clear" data-search-clear>Clear</button>` : ""}
+    </div>
+    <div class="search-group__rows">${g.rows.map(searchRow).join("")}</div>
+  </section>`;
+document.getElementById("search-screen").innerHTML = `
+  <section class="search-screen" aria-hidden="true">
+    ${document.querySelector(".status-bar").outerHTML}
+    <div class="top-bar">
+      <button class="btn-icon top-bar__left" data-search-close aria-label="Back"><span class="icon" data-icon="arrowBack"></span></button>
+      <h1 class="top-bar__heading">Search</h1>
+    </div>
+    <div class="search-screen__body">
+      <label class="search"><span class="icon" data-icon="lens"></span><input type="text" placeholder="Products or stores"></label>
+      ${searchGroups.map(searchGroupHTML).join("")}
+    </div>
+    <div class="search-screen__home"></div>
+  </section>`;
+const searchScreen = document.querySelector(".search-screen");
+const openSearch = () => {
+  searchScreen.setAttribute("aria-hidden", "false");
+  searchScreen.getBoundingClientRect(); // fuerza el punto de partida para que se vea la animación
+  searchScreen.classList.add("is-open");
+  document.body.style.overflow = "hidden";
+};
+const closeSearch = () => {
+  searchScreen.classList.remove("is-open");
+  searchScreen.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+};
+// El buscador de la Home no se escribe: al pulsarlo (o enfocarlo con el teclado) abre la pantalla de búsqueda
+const homeSearchInput = document.querySelector("#view-home .search input");
+homeSearchInput.addEventListener("focus", () => { homeSearchInput.blur(); openSearch(); });
+document.querySelector("#view-home .search").addEventListener("click", e => { e.preventDefault(); openSearch(); });
+searchScreen.querySelector("[data-search-close]").addEventListener("click", closeSearch);
+searchScreen.querySelector("[data-search-clear]").addEventListener("click", () => searchScreen.querySelector('[data-search-group="recent"]').remove());
+document.addEventListener("keydown", e => { if (e.key === "Escape" && searchScreen.classList.contains("is-open")) closeSearch(); });
+
 // Test A/B: abre la página con ?variante=b para ver la versión alternativa
 if (new URLSearchParams(location.search).get("variante") === "b") {
   document.body.classList.add("variante-b");
