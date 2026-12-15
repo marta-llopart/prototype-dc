@@ -1539,10 +1539,10 @@ document.querySelectorAll("[data-goto]").forEach(a => a.addEventListener("click"
 // =========================================================
 const searchGroups = [
   { id: "stores",   title: "Most searched stores",   rows: ["Lidl", "Coop", "Conad"] },
-  { id: "recent",   title: "Recent searches",        rows: ["Milk", "Pasta", "Olive oil"], clear: true },
-  { id: "products", title: "Most searched products", rows: ["Eggs", "Coffee", "Butter", "Eurospin", "Penny"] },
+  { id: "recent",   title: "Recent searches",        rows: ["Milk", "Lidl", "Olive oil"], clear: true },
+  { id: "products", title: "Most searched products", rows: ["Eggs", "Coffee", "Butter", "Mozzarella", "Bread"] },
 ];
-const searchRow = t => `<button class="search-row"><span class="icon" data-icon="lens"></span><span class="search-row__text">${t}</span><span class="icon" data-icon="chevronRight"></span></button>`;
+const searchRow = t => `<button class="search-row" data-search-fill="${t}"><span class="icon" data-icon="lens"></span><span class="search-row__text">${t}</span><span class="icon" data-icon="chevronRight"></span></button>`;
 const searchGroupHTML = g => `
   <section class="search-group" data-search-group="${g.id}">
     <div class="search-group__title">
@@ -1559,22 +1559,203 @@ document.getElementById("search-screen").innerHTML = `
       <h1 class="top-bar__heading">Search</h1>
     </div>
     <div class="search-screen__body">
-      <label class="search"><span class="icon" data-icon="lens"></span><input type="text" placeholder="Products or stores"></label>
-      ${searchGroups.map(searchGroupHTML).join("")}
+      <div class="search-screen__searchbar">
+        <label class="search">
+          <span class="icon" data-icon="lens"></span>
+          <input type="text" placeholder="Products or stores" enterkeyhint="search" autocomplete="off">
+          <button class="btn-icon search__erase" data-search-erase aria-label="Clear text" type="button"><span class="icon" data-icon="closeCircular"></span></button>
+        </label>
+        <button class="search-screen__cancel" data-search-cancel type="button">Cancel</button>
+      </div>
+      <div class="search-screen__suggest">${searchGroups.map(searchGroupHTML).join("")}</div>
+      <div class="search-screen__results" data-search-results></div>
     </div>
     <div class="search-screen__home"></div>
   </section>`;
 const searchScreen = document.querySelector(".search-screen");
+const searchInput = searchScreen.querySelector(".search input");
+const searchResults = searchScreen.querySelector("[data-search-results]");
+
+// Segunda fase (Figma "iPhone_SEARCH_second-phase", 178:3169): al escribir, las sugerencias pasan a
+// Stores / Brands / Products y cambian con cada letra. Datos de ejemplo del prototipo.
+const searchData = {
+  stores:   { title: "Stores",   max: 3, thumb: "logo",
+    items: [["Lidl", "img/logos/lidl.png"], ["Coop", "img/logos/coop.png"], ["Pam", "img/logos/pam.png"], ["Unieuro", "img/logos/unieuro.png"], ["Arcaplanet", "img/logos/arcaplanet.png"],
+            ["Panorama"], ["Conad"], ["Eurospin"], ["Penny"], ["Ipercoop"], ["Action"], ["Carrefour"], ["Esselunga"], ["Decathlon"], ["IKEA"]] },
+  brands:   { title: "Brands",   max: 3, thumb: null,
+    items: [["Barilla"], ["Parmalat"], ["Pavesi"], ["Pampers"], ["Panzani"], ["Philadelphia"], ["Mulino Bianco"], ["Nutella"], ["Lavazza"], ["Ferrero"], ["Galbani"], ["Bonduelle"], ["De Cecco"]] },
+  products: { title: "Products", max: 5, thumb: "tag",
+    items: [["Pasta"], ["Penne pasta"], ["Parmigiano Reggiano"], ["Panettone"], ["Pandoro"], ["Passata"], ["Pancetta"], ["Paper towels"], ["Pampers diapers"], ["Peanut butter"],
+            ["Milk"], ["Eggs"], ["Coffee"], ["Butter"], ["Olive oil"], ["Mozzarella"], ["Bread"], ["Biscuits"], ["Detergent"]] },
+};
+const searchExpanded = new Set();
+const escHTML = t => t.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Posición donde empieza la coincidencia: inicio del nombre o de cualquier palabra
+const matchAt = (name, q) => {
+  const l = name.toLowerCase();
+  for (let i = 0; i < l.length; i++) if ((i === 0 || l[i - 1] === " ") && l.startsWith(q, i)) return i;
+  return -1;
+};
+const typedRow = (name, q, kind, logo) => {
+  const i = matchAt(name, q), n = q.length;
+  const text = `${escHTML(name.slice(0, i))}<strong>${escHTML(name.slice(i, i + n))}</strong>${escHTML(name.slice(i + n))}`;
+  const thumb = kind === "logo" ? `<span class="thumb thumb--lg search-row__thumb"><img src="${logo || IMG.logo}" alt=""></span>`
+              : kind === "tag"  ? `<span class="search-row__tag"><span class="icon" data-icon="tag"></span></span>` : "";
+  return `<button class="search-row ${thumb ? "search-row--thumb" : ""}" type="button" data-search-fill="${escHTML(name)}">${thumb}<span class="search-row__text">${text}</span><span class="icon" data-icon="chevronRight"></span></button>`;
+};
+const renderSearchResults = q => {
+  const html = Object.entries(searchData).map(([id, g]) => {
+    const all = g.items.filter(([n]) => matchAt(n, q) >= 0);
+    if (!all.length) return "";
+    const open = searchExpanded.has(id), shown = open ? all : all.slice(0, g.max);
+    return `<section class="search-group search-group--result" data-search-result="${id}">
+      <div class="search-group__title"><div class="search-group__text"><h2>${g.title}</h2></div></div>
+      <div class="search-group__rows">${shown.map(([n, logo]) => typedRow(n, q, g.thumb, logo)).join("")}</div>
+      ${!open && all.length > g.max ? `<button class="search-group__more" data-search-more="${id}" type="button">Show all</button>` : ""}
+    </section>`;
+  }).join("");
+  searchResults.innerHTML = html || `<p class="search-empty">No results for “${escHTML(q)}”</p>`;
+  paintIcons(searchResults);
+};
+const updateSearch = () => {
+  const q = searchInput.value.trim().toLowerCase();
+  searchScreen.dataset.phase = q ? "typing" : "";
+  if (q) renderSearchResults(q);
+};
+searchInput.addEventListener("input", () => { searchExpanded.clear(); updateSearch(); });
+searchScreen.querySelector("[data-search-erase]").addEventListener("click", () => { searchInput.value = ""; updateSearch(); searchInput.focus(); });
+searchScreen.querySelector("[data-search-cancel]").addEventListener("click", () => { searchInput.value = ""; updateSearch(); searchInput.blur(); });
+searchScreen.addEventListener("click", e => {
+  const more = e.target.closest("[data-search-more]");
+  if (more) { searchExpanded.add(more.dataset.searchMore); updateSearch(); return; }
+  // pulsar una sugerencia o un resultado rellena el buscador con ese texto
+  const row = e.target.closest(".search-row");
+  if (row) {
+    const text = row.dataset.searchFill || row.querySelector(".search-row__text").textContent;
+    searchInput.value = text;
+    searchExpanded.clear(); updateSearch();
+    // Un producto lleva a la pantalla de resultados (Figma "iPhone_SEARCH_results", 178:3202): desde "Products" al escribir,
+    // y desde "Most searched products" y "Recent searches" de la primera fase (en Recent solo si lo buscado es un producto).
+    const isProduct = searchData.products.items.some(([n]) => n === text);
+    const fromProducts = row.closest('[data-search-result="products"], [data-search-group="products"]')
+                      || (row.closest('[data-search-group="recent"]') && isProduct);
+    if (fromProducts) { searchInput.blur(); openResults(text); }
+    else searchInput.focus();
+  }
+});
+
+// =========================================================
+// SEARCH RESULTS — Figma "iPhone_SEARCH_results" (178:3202)
+// Se abre al pulsar un resultado de "Products"; entra encima de la pantalla de búsqueda.
+// =========================================================
+document.getElementById("search-screen").insertAdjacentHTML("beforeend", `
+  <section class="search-screen search-results" aria-hidden="true">
+    ${document.querySelector(".status-bar").outerHTML}
+    <div class="search-results__scroll">
+      <div class="search-screen__searchbar">
+        <label class="search">
+          <span class="icon" data-icon="lens"></span>
+          <input type="text" readonly aria-label="Search">
+          <button class="btn-icon search__erase" data-results-erase aria-label="Clear text" type="button"><span class="icon" data-icon="closeCircular"></span></button>
+        </label>
+        <button class="search-screen__cancel" data-results-cancel type="button">Cancel</button>
+      </div>
+      <div class="search-results__filters">
+        <button class="search-chip" type="button">Filters</button>
+        <button class="search-chip search-chip--city" type="button"><span class="icon" data-icon="location"></span>Bologna</button>
+      </div>
+      <div class="search-results__body" data-results-body></div>
+    </div>
+    <button class="btn btn--large btn--primary search-results__save" type="button"><span class="icon" data-icon="notification"></span>Save search</button>
+    <div class="search-screen__home"></div>
+  </section>`);
+const resultsScreen = document.querySelector(".search-results");
+const resultsInput = resultsScreen.querySelector("input");
+const resultsBody = resultsScreen.querySelector("[data-results-body]");
+const resultRetailers = [["Lidl", "img/logos/lidl.png", "300 m"], ["Coop", "img/logos/coop.png", "450 m"], ["Pam", "img/logos/pam.png", "1.2 km"], ["Unieuro", "img/logos/unieuro.png", "1.5 km"], ["Arcaplanet", "img/logos/arcaplanet.png", "2.1 km"]];
+const resultVariants = ["Classic", "Family pack", "Value pack", "Premium", "Organic"];
+const resultDiscounts = [50, 30, 20, 40, 25, 35, 15, 45];
+const strHash = t => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+const eur = n => n.toFixed(2).replace(".", ",") + "€";
+const resultCard = (name, i) => {
+  const h = strHash(name), [shop, logo, dist] = resultRetailers[(h + i) % resultRetailers.length];
+  const off = resultDiscounts[(h + i * 3) % resultDiscounts.length];
+  const old = 2 + ((h >> 3) + i * 7) % 9 + .99, now = Math.round(old * (100 - off)) / 100;
+  return `<article class="result-card">
+    <div class="result-card__img">
+      <span class="result-card__save" role="img" aria-label="Add to list"><span class="icon" data-icon="myList"></span></span>
+      <span class="tag tag--md tag--teal-light">-${off}%</span>
+    </div>
+    <div class="result-card__info">
+      <div class="result-card__retailer">
+        <span class="thumb"><img src="${logo}" alt=""></span>
+        <div><strong>${shop}</strong><span>${dist}</span></div>
+      </div>
+      <p class="result-card__name">${escHTML(name)} ${resultVariants[(h + i) % resultVariants.length]}</p>
+      <p class="result-card__price">${eur(now)}</p>
+      <p class="result-card__old">${eur(old)}</p>
+    </div>
+    <span class="icon" data-icon="chevronRight"></span>
+  </article>`;
+};
+const openResults = name => {
+  resultsInput.value = name;
+  const others = searchData.products.items.map(([n]) => n).filter(n => n !== name);
+  const start = strHash(name) % others.length;
+  const recommended = [0, 1, 2].map(k => others[(start + k) % others.length]);
+  resultsBody.innerHTML = `
+    <div class="result-list">${[0, 1, 2, 3, 4].map(i => resultCard(name, i)).join("")}</div>
+    <section class="search-group">
+      <div class="search-group__title"><div class="search-group__text"><h2>Recommended products</h2></div></div>
+      <div class="search-group__rows">${recommended.map(searchRow).join("")}</div>
+    </section>
+    <div class="result-list">${[5, 6, 7].map(i => resultCard(name, i)).join("")}</div>`;
+  paintIcons(resultsScreen);
+  resultsScreen.querySelector(".search-results__scroll").scrollTop = 0;
+  resultsScreen.setAttribute("aria-hidden", "false");
+  resultsScreen.getBoundingClientRect();
+  resultsScreen.classList.add("is-open");
+  // Figma: pasado un momento el botón "Save search" hace sonar la campana (178:3165)
+  const save = resultsScreen.querySelector(".search-results__save");
+  save.classList.remove("is-ringing");
+  clearTimeout(save._ring); save._ring = setTimeout(() => save.classList.add("is-ringing"), 900);
+};
+const closeResults = immediate => {
+  if (immediate) { resultsScreen.style.transition = "none"; }
+  resultsScreen.classList.remove("is-open");
+  resultsScreen.setAttribute("aria-hidden", "true");
+  if (immediate) { resultsScreen.getBoundingClientRect(); resultsScreen.style.transition = ""; }
+};
+// Tocar el texto vuelve a la búsqueda para editarlo; la X lo borra; Cancel vuelve a las sugerencias iniciales
+resultsScreen.querySelector(".search").addEventListener("click", e => {
+  e.preventDefault();
+  if (e.target.closest("[data-results-erase]")) { searchInput.value = ""; updateSearch(); }
+  closeResults(); searchInput.focus({ preventScroll: true });
+});
+resultsScreen.querySelector("[data-results-cancel]").addEventListener("click", () => {
+  searchInput.value = ""; updateSearch(); searchInput.blur(); closeResults();
+});
+// Las sugerencias de "Recommended products" abren los resultados de ese producto
+resultsScreen.addEventListener("click", e => {
+  const row = e.target.closest(".search-row");
+  if (!row) return;
+  searchInput.value = row.dataset.searchFill; updateSearch();
+  openResults(row.dataset.searchFill);
+});
+
 const openSearch = () => {
   searchScreen.setAttribute("aria-hidden", "false");
   searchScreen.getBoundingClientRect(); // fuerza el punto de partida para que se vea la animación
   searchScreen.classList.add("is-open");
   document.body.style.overflow = "hidden";
+  setTimeout(() => searchInput.focus({ preventScroll: true }), 360); // al terminar la animación se puede escribir ya
 };
 const closeSearch = () => {
   searchScreen.classList.remove("is-open");
   searchScreen.setAttribute("aria-hidden", "true");
   document.body.style.overflow = "";
+  searchInput.blur(); searchInput.value = ""; searchExpanded.clear(); updateSearch();
+  closeResults(true);
 };
 // El buscador de la Home no se escribe: al pulsarlo (o enfocarlo con el teclado) abre la pantalla de búsqueda
 const homeSearchInput = document.querySelector("#view-home .search input");
@@ -1582,7 +1763,11 @@ homeSearchInput.addEventListener("focus", () => { homeSearchInput.blur(); openSe
 document.querySelector("#view-home .search").addEventListener("click", e => { e.preventDefault(); openSearch(); });
 searchScreen.querySelector("[data-search-close]").addEventListener("click", closeSearch);
 searchScreen.querySelector("[data-search-clear]").addEventListener("click", () => searchScreen.querySelector('[data-search-group="recent"]').remove());
-document.addEventListener("keydown", e => { if (e.key === "Escape" && searchScreen.classList.contains("is-open")) closeSearch(); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || !searchScreen.classList.contains("is-open")) return;
+  if (resultsScreen.classList.contains("is-open")) { closeResults(); return; }
+  if (searchInput.value) { searchInput.value = ""; updateSearch(); } else closeSearch();
+});
 
 // Test A/B: abre la página con ?variante=b para ver la versión alternativa
 if (new URLSearchParams(location.search).get("variante") === "b") {
