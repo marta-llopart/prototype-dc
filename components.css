@@ -1292,3 +1292,107 @@ img { display: block; }
   45% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 75% { transform: rotate(4deg); }
 }
 @media (prefers-reduced-motion: reduce) { .search-results__save.is-ringing .icon { animation: none; } }
+
+/* =========================================================
+   RETAILER PAGE — Figma "iPhone_RETAILER-PAGE_offers_EN" (199:1142)
+   Entra desde la derecha al buscar un retailer
+   ========================================================= */
+.retailer__title { display: flex; align-items: center; gap: var(--spacing-md); }
+.retailer__scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.search-screen > .retailer__scroll { flex-shrink: 1; }
+.retailer__masthead { display: block; width: 100%; aspect-ratio: 375 / 138; object-fit: cover; }
+.retailer__content { display: flex; flex-direction: column; gap: var(--spacing-xl); padding: var(--spacing-xl); }
+.retailer__item {
+  display: flex; align-items: center; gap: var(--spacing-md); width: 100%; height: 72px;
+  padding: var(--spacing-xl) var(--spacing-md) var(--spacing-xl) var(--spacing-xl);
+  border: none; border-radius: var(--radius-md); background: var(--color-surface-default);
+  cursor: pointer; text-align: left; font: var(--text-md); color: var(--color-content-default);
+}
+.retailer__item .thumb, .retailer__mic { width: 40px; height: 40px; flex-shrink: 0; }
+.retailer__item-text { flex: 1; }
+.retailer__main { display: flex; height: 264px; overflow: hidden; border-radius: var(--radius-md); background: var(--color-surface-default); }
+.retailer__main-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 24px var(--spacing-md); }
+.retailer__main-top { display: flex; flex-direction: column; gap: var(--spacing-xl); font: var(--text-sm-bold); }
+.retailer__main-name { font: var(--text-md-bold); }
+.retailer__main-bottom { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-md); }
+.retailer__main-meta { display: flex; justify-content: space-between; align-self: stretch; font: var(--text-xs-bold); color: var(--color-content-subdued); }
+.retailer__main-img { width: 50%; background: var(--color-surface-accent-neutral-subtle); }
+.retailer__main-img img { width: 100%; height: 100%; object-fit: contain; }
+.retailer .flyer-grid.retailer__grid { padding: 0; }
+.retailer__grid .flyer-card { width: 100%; }
+.retailer [data-retailer-fav][aria-pressed="false"] { color: var(--color-content-default); }
+.retailer__content[hidden] { display: none; }
+.retailer__products { display: flex; flex-wrap: wrap; gap: var(--spacing-xs); }
+.retailer__product { width: 111px; height: 111px; padding: var(--spacing-md); border-radius: var(--radius-md); background: var(--color-surface-default); }
+.retailer__product div { position: relative; height: 100%; }
+.retailer__product img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.retailer__product div::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-sm); box-shadow: var(--shadow-inner); pointer-events: none; }
+
+/* Pestaña Stores de la retailer page — Figma 199:1212 (sheet a medias) y 199:1234 (sheet abierto) */
+.storemap { position: relative; flex: 1 1 0 !important; min-height: 0; overflow: hidden; background: var(--color-surface-accent-neutral-subtle); }
+.storemap[hidden] { display: none; }
+.retailer.is-stores .retailer__scroll { display: none; }
+.retailer.is-stores .search-screen__home { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; pointer-events: none; }
+.storemap__layer { position: absolute; top: 0; left: 50%; width: 375px; height: 684px; margin-left: -187.5px; transition: transform .35s cubic-bezier(.32, .72, 0, 1); }
+.storemap[data-sheet="open"] .storemap__layer { transform: translateY(-224px); } /* el mapa sube y el pin queda centrado en la franja visible */
+.storemap__map { display: block; width: 100%; height: 100%; }
+.storemap__pin { position: absolute; width: 48px; height: 48px; }
+.storemap__pin--selected { width: 48px; height: 54px; padding: 0; border: none; background: none; cursor: pointer; }
+.storemap__pin--selected img { position: absolute; left: -6px; top: -2px; width: 60px; max-width: none; }
+.storemap__buttons {
+  position: absolute; left: var(--spacing-xl); right: var(--spacing-xl); top: calc(60.5% - 48px);
+  display: flex; align-items: center; justify-content: space-between;
+  transition: top .35s cubic-bezier(.32, .72, 0, 1), opacity .2s, visibility .2s;
+}
+.storemap__buttons .btn { box-shadow: var(--shadow-button); }
+.storemap__all { gap: var(--spacing-xs); }
+.storemap__gps { width: 32px; height: 32px; padding: 0; border-radius: 100px; }
+.storemap[data-sheet="open"] .storemap__buttons { opacity: 0; visibility: hidden; top: 90px; }
+.storemap[data-sheet="closed"] .storemap__buttons { top: calc(100% - 80px); }
+.storesheet {
+  position: absolute; left: 0; right: 0; bottom: 0; top: 60.5%; display: flex; flex-direction: column;
+  background: var(--color-surface-default); border: 1px solid var(--color-content-accent-neutral-subtle, #cdcdd7); border-bottom: none;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: var(--shadow-top); overflow: hidden;
+  transition: top .35s cubic-bezier(.32, .72, 0, 1), transform .35s cubic-bezier(.32, .72, 0, 1), visibility 0s;
+}
+.storesheet.is-dragging { transition: none; }
+.storemap[data-sheet="open"] .storesheet { top: 138px; }
+.storemap[data-sheet="closed"] .storesheet { transform: translateY(100%); visibility: hidden; transition: transform .35s cubic-bezier(.32, .72, 0, 1), visibility 0s .35s; }
+.storesheet__header, .storemap[data-sheet="half"] .storesheet__scroll { touch-action: none; cursor: grab; }
+.storesheet__handle { padding: 0; border: none; }
+.storesheet__handle::before { content: ""; position: absolute; inset: -8px -24px -20px; } /* zona de toque mayor que la barra */
+.storesheet__scroll { flex: 1; min-height: 0; overflow: hidden; }
+.storemap[data-sheet="open"] .storesheet__scroll { overflow-y: auto; overscroll-behavior: contain; }
+.storesheet__content { display: flex; flex-direction: column; gap: var(--spacing-xl); padding: var(--spacing-xs) var(--spacing-xl) 24px; }
+.storesheet__retailer { display: flex; flex-direction: column; gap: var(--spacing-md); }
+.storesheet__address { display: flex; justify-content: space-between; align-items: flex-start; color: var(--color-content-subdued); }
+.storesheet__address div { display: flex; flex-direction: column; gap: var(--spacing-xs); }
+.storesheet__address p { font: var(--text-md-bold); }
+.storesheet__address span:not(.icon) { font: var(--text-xs-bold); }
+.storesheet__info { display: flex; flex-direction: column; gap: var(--spacing-lg); font: var(--text-sm); }
+.storesheet__info p { display: flex; align-items: center; gap: var(--spacing-md); }
+.storesheet__flyers { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md); padding: var(--spacing-xl) var(--spacing-xl) 40px; background: var(--color-surface-neutral); }
+.storesheet__flyers .flyer-card { width: 100%; }
+.storesheet__header, .storemap[data-sheet="half"] .storesheet, .storemap img { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+
+/* Listado "All stores" — Figma 199:1193 */
+.storemap .storelist { top: 61.4%; }
+.storemap[data-sheet="open"] .storelist { top: 138px; }
+.storemap[data-view="list"] .storesheet:not(.storelist),
+.storemap:not([data-view="list"]) .storelist { transform: translateY(100%); visibility: hidden; transition: transform .35s cubic-bezier(.32, .72, 0, 1), visibility 0s .35s; }
+.storemap[data-view="list"] .storemap__layer { transform: none; }
+.storemap[data-view="list"] .storemap__pin--selected,
+.storemap[data-view="list"] .storemap__all { visibility: hidden; }
+.storemap[data-view="list"][data-sheet="half"] .storemap__buttons { top: calc(61.4% - 48px); }
+.storelist__items { list-style: none; margin: 0; padding: 0 0 40px; }
+.storelist__items li + li { border-top: 1px solid var(--color-border-default); }
+.storelist__item {
+  display: flex; align-items: center; gap: var(--spacing-md); width: 100%; height: 72px;
+  padding: var(--spacing-xl) var(--spacing-md) var(--spacing-xl) var(--spacing-xl);
+  border: none; background: none; text-align: left; color: var(--color-content-default); cursor: inherit;
+}
+.storelist__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-xs); }
+.storelist__text strong { font: var(--text-md-bold); }
+.storelist__line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--spacing-md); color: var(--color-content-subdued); font: var(--text-sm); }
+.storelist__line span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.storelist__line b { font: var(--text-xs-bold); white-space: nowrap; }

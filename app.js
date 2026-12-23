@@ -1712,6 +1712,9 @@ searchScreen.addEventListener("click", e => {
     const text = row.dataset.searchFill || row.querySelector(".search-row__text").textContent;
     searchInput.value = text;
     searchExpanded.clear(); updateSearch();
+    // Un retailer con página propia lleva a su retailer page
+    const retailer = findRetailer(text);
+    if (retailer) { openRetailer(retailer); return; }
     // Un producto lleva a la pantalla de resultados (Figma "iPhone_SEARCH_results", 178:3202): desde "Products" al escribir,
     // y desde "Most searched products" y "Recent searches" de la primera fase (en Recent solo si lo buscado es un producto).
     const isProduct = searchData.products.items.some(([n]) => n === text);
@@ -1834,6 +1837,256 @@ resultsScreen.addEventListener("click", e => {
   openResults(row.dataset.searchFill);
 });
 
+// =========================================================
+// RETAILER PAGE — Figma "iPhone_RETAILER-PAGE_offers_EN" (199:1142)
+// Se abre al buscar un retailer en el buscador; la flecha atrás vuelve a la búsqueda.
+// De momento solo Unieuro tiene diseño: para añadir otro, agrégalo a retailerPages.
+// =========================================================
+const RT = n => `img/retailer/${n}.jpg`;
+const retailerPages = {
+  Unieuro: {
+    logo: LOGOS.unieuro,
+    masthead: RT("unieuro-masthead"),
+    main: { img: RT("unieuro-xl"), title: "Natalissimi da Unieuro", tag: '<span class="tag tag--md tag--orange">-4 days</span>', expires: "Expires Saturday", distanza: "1.2 km" },
+    flyers: [["unieuro-1", "nuovo"], ["unieuro-2", "scade"], ["unieuro-3", "scade"], ["unieuro-4", "scade"]]
+      .map(([img, tag]) => fc(RT(img), "Unieuro", "978 m", tag, LOGOS.unieuro)),
+    // Pestaña "Stores" (Figma 199:1212 sheet a medias · 199:1234 sheet abierto). Pines: [x, y] del frame de 375×684
+    store: {
+      indirizzo: "Via San Felice, 94, Bologna", distanza: "500 m", orario: "until 21:00", telefono: "051 4321 9876", info: "C.C. Shopville Gran Reno",
+      pins: [[274, 103], [274, 334], [34, 33], [34, 182], [34, 374], [150, 374], [82, 148]], selected: [164, 252],
+      settimana: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map(g => [g, "08:00 / 13:00 - 15:00 / 21:00"]).concat([["Sunday", null]]),
+    },
+    // Pestaña "List" (Figma 199:1157): productos guardados de este retailer
+    list: [["unieuro-list-redmi", "Redmi Note 17 Pro"], ["unieuro-list-mario", "Super Mario Odyssey and Mario Kart 8 Deluxe"]],
+  },
+};
+document.getElementById("search-screen").insertAdjacentHTML("beforeend", `
+  <section class="search-screen retailer" aria-hidden="true"></section>`);
+const retailerScreen = document.querySelector(".retailer");
+const retailerHTML = (name, r) => `
+  <div class="retailer__header">
+    ${document.querySelector(".status-bar").outerHTML}
+    <div class="top-bar">
+      <button class="btn-icon top-bar__left" data-retailer-close aria-label="Back"><span class="icon" data-icon="arrowBack"></span></button>
+      <h1 class="top-bar__heading retailer__title"><span class="thumb thumb--md"><img src="${r.logo}" alt=""></span>${name}</h1>
+      <button class="btn-icon top-bar__right" data-retailer-fav aria-label="Add to favorites" aria-pressed="false"><span class="icon" data-icon="heart"></span></button>
+    </div>
+    <div class="tabs">
+      <button class="tab-line tab-line--selected" data-retailer-tab="offers">Offers</button>
+      <button class="tab-line" data-retailer-tab="stores">Stores</button>
+      <button class="tab-line" data-retailer-tab="list">List</button>
+    </div>
+  </div>
+  <div class="retailer__scroll">
+    <div data-retailer-panel="offers">
+    <img class="retailer__masthead" src="${r.masthead}" alt="${name} promotion">
+    <div class="retailer__content">
+      <button class="retailer__item" type="button">
+        <span class="thumb thumb--lg"><img src="${r.logo}" alt=""></span>
+        <span class="retailer__item-text">Add loyalty card</span>
+        <span class="icon" data-icon="chevronRight"></span>
+      </button>
+      <article class="retailer__main">
+        <div class="retailer__main-info">
+          <div class="retailer__main-top">
+            <div class="flyer-card__retailer retailer__main-name"><span class="thumb"><img src="${r.logo}" alt=""></span>${name}</div>
+            <p>${r.main.title}</p>
+          </div>
+          <div class="retailer__main-bottom">
+            ${r.main.tag}
+            <div class="retailer__main-meta"><span>${r.main.expires}</span><span>${r.main.distanza}</span></div>
+          </div>
+        </div>
+        <div class="retailer__main-img"><img src="${r.main.img}" alt="${name} flyer"></div>
+      </article>
+      <div class="flyer-grid retailer__grid">${r.flyers.map(x => flyerCard(x, "default")).join("")}</div>
+      <button class="retailer__item" type="button">
+        <img class="retailer__mic" src="img/retailer/mic.svg" alt="">
+        <span class="retailer__item-text">Add to Siri</span>
+        <span class="icon" data-icon="chevronRight"></span>
+      </button>
+    </div>
+    </div>
+    <div class="retailer__content" data-retailer-panel="list" hidden>
+      <div class="retailer__products">${r.list.map(([img, alt]) => `<div class="retailer__product"><div><img src="${RT(img)}" alt="${alt}"></div></div>`).join("")}</div>
+      <button class="btn btn--large btn--primary btn--block" type="button" data-retailer-full-list>View full list</button>
+    </div>
+  </div>
+  ${storeMapHTML(name, r)}
+  <div class="search-screen__home"></div>`;
+// Pestaña Stores: mapa con pines y bottom sheet de la tienda (a medias / abierto / cerrado)
+const storeMapHTML = (name, r) => {
+  const st = r.store, at = ([x, y]) => `style="left:${x}px;top:${y}px"`;
+  return `
+  <div class="storemap" data-retailer-panel="stores" data-sheet="half" hidden>
+    <div class="storemap__layer">
+      <img class="storemap__map" src="${RT("unieuro-map")}" alt="Map of ${name} stores in Bologna">
+      ${st.pins.map(p => `<img class="storemap__pin" src="img/retailer/unieuro-pin.png" ${at(p)} alt="">`).join("")}
+      <button class="storemap__pin storemap__pin--selected" type="button" data-store-pin ${at(st.selected)} aria-label="${name}, ${st.indirizzo}"><img src="img/retailer/unieuro-pin-selected.png" alt=""></button>
+    </div>
+    <div class="storemap__buttons">
+      <button class="btn btn--small btn--primary storemap__all" type="button"><span class="icon icon--sm" data-icon="list"></span>All stores</button>
+      <button class="btn btn--primary storemap__gps" type="button" aria-label="My location"><span class="icon icon--sm" data-icon="gps"></span></button>
+    </div>
+    <section class="storesheet" aria-label="${name} store">
+      <div class="sheet__header storesheet__header">
+        <button class="sheet__handle storesheet__handle" type="button" data-store-handle aria-label="Expand or collapse"></button>
+        <button class="btn-icon sheet__close" type="button" data-store-close aria-label="Close"><span class="icon" data-icon="close"></span></button>
+      </div>
+      <div class="storesheet__scroll">
+        <div class="storesheet__content">
+          <div class="storesheet__retailer">
+            <div class="flyer-card__retailer retailer__main-name"><span class="thumb thumb--md"><img src="${r.logo}" alt=""></span>${name}</div>
+            <div class="storesheet__address">
+              <div><p>${st.indirizzo}</p><span>${st.distanza}</span></div>
+              <button class="btn-icon" type="button" aria-label="Directions"><span class="icon" data-icon="direction"></span></button>
+            </div>
+          </div>
+          <div class="timetable">
+            <div class="timetable__header">
+              <div class="timetable__status"><span class="icon" data-icon="time"></span><strong>OPEN</strong>${st.orario}</div>
+              <button class="btn-icon btn-icon--sm timetable__toggle" type="button" data-store-hours aria-label="Opening hours" aria-expanded="true"><span class="icon icon--sm" data-icon="expandMore"></span></button>
+            </div>
+            <ul class="timetable__week">${st.settimana.map(([g, o], i) => `<li class="${o ? "" : "is-closed"} ${i === 0 ? "is-today" : ""}"><span>${g}</span><span>${o || "Closed"}</span></li>`).join("")}</ul>
+          </div>
+          <div class="storesheet__info">
+            <p><span class="icon" data-icon="phone"></span>${st.telefono}</p>
+            <p><span class="icon" data-icon="info"></span>${st.info}</p>
+          </div>
+        </div>
+        <div class="storesheet__flyers">${r.flyers.map(x => flyerCard(x, "default")).join("")}</div>
+      </div>
+    </section>
+    <section class="storesheet storelist" aria-label="All ${name} stores">
+      <div class="sheet__header storesheet__header">
+        <button class="sheet__handle storesheet__handle" type="button" data-store-handle aria-label="Expand or collapse"></button>
+        <button class="btn-icon sheet__close" type="button" data-store-close aria-label="Close"><span class="icon" data-icon="close"></span></button>
+      </div>
+      <div class="storesheet__scroll">
+        <ul class="storelist__items">${`
+          <li><button class="storelist__item" type="button" data-store-row>
+            <span class="thumb thumb--lg"><img src="${r.logo}" alt=""></span>
+            <span class="storelist__text">
+              <strong>${name}</strong>
+              <span class="storelist__line"><span>${st.indirizzo.replace(", Bologna", " - Bologna")}</span><b>${st.distanza}</b></span>
+            </span>
+            <span class="icon" data-icon="chevronRight"></span>
+          </button></li>`.repeat(11)}</ul>
+      </div>
+    </section>
+  </div>`;
+};
+// El sheet se arrastra: a medias se puede tirar desde cualquier punto; abierto, desde la cabecera (el resto hace scroll)
+const bindStoreMap = map => {
+  let drag = null, dragged = false, before = "half";
+  const set = state => {
+    // Cerrar el listado de tiendas vuelve a como estaba antes de "All stores"
+    if (state === "closed" && map.dataset.view === "list") { map.dataset.view = "store"; state = before; }
+    map.dataset.sheet = state;
+    map.querySelectorAll(".storesheet").forEach(s => {
+      s.style.transform = "";
+      if (state !== "open") s.querySelector(".storesheet__scroll").scrollTop = 0;
+    });
+  };
+  const openList = () => {
+    before = map.dataset.sheet;
+    map.dataset.view = "list";
+    set("half");
+  };
+  map.querySelectorAll(".storesheet").forEach(sheet => {
+  const scroll = sheet.querySelector(".storesheet__scroll");
+  sheet.addEventListener("pointerdown", e => {
+    dragged = false;
+    if (map.dataset.sheet === "open" && !e.target.closest(".storesheet__header")) return;
+    drag = { sheet, y: e.clientY, top: sheet.getBoundingClientRect().top - map.getBoundingClientRect().top };
+  });
+  // Rueda del ratón (ordenador)
+  sheet.addEventListener("wheel", e => {
+    if (map.dataset.sheet === "half" && e.deltaY > 0) { e.preventDefault(); set("open"); }
+    else if (map.dataset.sheet === "open" && e.deltaY < 0 && scroll.scrollTop <= 0) { e.preventDefault(); set("half"); }
+  }, { passive: false });
+  });
+  window.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const d = e.clientY - drag.y;
+    drag.last = d;
+    if (!dragged && Math.abs(d) < 6) return;
+    dragged = true;
+    const sheet = drag.sheet;
+    sheet.classList.add("is-dragging");
+    const min = sheet.offsetTop;
+    sheet.style.transform = `translateY(${Math.max(min, drag.top + d) - min}px)`;
+  });
+  const end = e => {
+    if (!drag) return;
+    const d = e.type === "pointercancel" ? drag.last || 0 : e.clientY - drag.y;
+    drag.sheet.classList.remove("is-dragging");
+    drag = null;
+    if (!dragged) return;
+    if (d < -40) set("open");
+    else if (d > 40) set(map.dataset.sheet === "open" ? "half" : "closed");
+    else set(map.dataset.sheet);
+  };
+  window.addEventListener("pointerup", end);
+  window.addEventListener("pointercancel", end);
+  map.addEventListener("click", e => {
+    if (dragged) { dragged = false; return; } // soltar tras arrastrar no cuenta como clic
+    if (e.target.closest("[data-store-close]")) set("closed");
+    else if (e.target.closest(".storemap__all")) openList();
+    else if (e.target.closest("[data-store-row]")) { map.dataset.view = "store"; set("half"); }
+    else if (e.target.closest("[data-store-handle]")) set(map.dataset.sheet === "open" ? "half" : "open");
+    else if (e.target.closest("[data-store-pin]") && map.dataset.sheet === "closed") set("half");
+    const hours = e.target.closest("[data-store-hours]");
+    if (hours) {
+      const open = hours.getAttribute("aria-expanded") !== "true";
+      hours.setAttribute("aria-expanded", open);
+      map.querySelector(".timetable__week").hidden = !open;
+    }
+  });
+};
+// Nombre escrito → retailer con página (sin distinguir mayúsculas)
+const findRetailer = text => Object.keys(retailerPages).find(n => n.toLowerCase() === text.trim().toLowerCase());
+const openRetailer = name => {
+  retailerScreen.innerHTML = retailerHTML(name, retailerPages[name]);
+  paintIcons(retailerScreen);
+  retailerScreen.classList.remove("is-stores");
+  bindStoreMap(retailerScreen.querySelector(".storemap"));
+  searchInput.blur();
+  retailerScreen.setAttribute("aria-hidden", "false");
+  retailerScreen.getBoundingClientRect();
+  retailerScreen.classList.add("is-open");
+};
+const closeRetailer = immediate => {
+  if (immediate) retailerScreen.style.transition = "none";
+  retailerScreen.classList.remove("is-open");
+  retailerScreen.setAttribute("aria-hidden", "true");
+  if (immediate) { retailerScreen.getBoundingClientRect(); retailerScreen.style.transition = ""; }
+};
+retailerScreen.addEventListener("click", e => {
+  if (e.target.closest("[data-retailer-close]")) return closeRetailer();
+  const tab = e.target.closest("[data-retailer-tab]");
+  if (tab) {
+    retailerScreen.querySelectorAll(".tab-line").forEach(t => t.classList.toggle("tab-line--selected", t === tab));
+    retailerScreen.querySelectorAll("[data-retailer-panel]").forEach(p => p.hidden = p.dataset.retailerPanel !== tab.dataset.retailerTab);
+    retailerScreen.querySelector(".retailer__scroll").scrollTop = 0;
+    retailerScreen.classList.toggle("is-stores", tab.dataset.retailerTab === "stores");
+    return;
+  }
+  // "View full list" lleva a la página My list
+  if (e.target.closest("[data-retailer-full-list]")) { closeSearch(); showPage("mylist"); return; }
+  const fav = e.target.closest("[data-retailer-fav]");
+  if (!fav) return;
+  const on = fav.getAttribute("aria-pressed") !== "true";
+  fav.setAttribute("aria-pressed", on);
+  fav.setAttribute("aria-label", on ? "Remove from favorites" : "Add to favorites");
+  fav.querySelector(".icon").innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor">${ICONS[on ? "heartFill" : "heart"]}</svg>`;
+});
+// Intro / "Buscar" en el teclado con el nombre de un retailer
+searchInput.addEventListener("keydown", e => {
+  const name = e.key === "Enter" && findRetailer(searchInput.value);
+  if (name) { e.preventDefault(); openRetailer(name); }
+});
+
 const openSearch = () => {
   searchScreen.setAttribute("aria-hidden", "false");
   searchScreen.getBoundingClientRect(); // fuerza el punto de partida para que se vea la animación
@@ -1847,6 +2100,7 @@ const closeSearch = () => {
   document.body.style.overflow = "";
   searchInput.blur(); searchInput.value = ""; searchExpanded.clear(); updateSearch();
   closeResults(true);
+  closeRetailer(true);
 };
 // El buscador de la Home no se escribe: al pulsarlo (o enfocarlo con el teclado) abre la pantalla de búsqueda
 const homeSearchInput = document.querySelector("#view-home .search input");
@@ -1856,6 +2110,7 @@ searchScreen.querySelector("[data-search-close]").addEventListener("click", clos
 searchScreen.querySelector("[data-search-clear]").addEventListener("click", () => searchScreen.querySelector('[data-search-group="recent"]').remove());
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape" || !searchScreen.classList.contains("is-open")) return;
+  if (retailerScreen.classList.contains("is-open")) { closeRetailer(); return; }
   if (resultsScreen.classList.contains("is-open")) { closeResults(); return; }
   if (searchInput.value) { searchInput.value = ""; updateSearch(); } else closeSearch();
 });
