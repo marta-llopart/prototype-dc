@@ -318,23 +318,56 @@ document.getElementById("cat-tabs").addEventListener("click", e => {
 // =========================================================
 const savingsTabs = [["Saved", "bookmark"], ["All"], ["Coupons"], ["Cashback"], ["Contests"], ["Free gift"]];
 
-const post = (nome, data, tipo, valore, testo, img = null, saved = false) => ({ nome, data, tipo, valore, testo, img, saved });
+const post = (nome, data, tipo, valore, testo, img = null, saved = false, likes = 15) => ({ nome, data, tipo, valore, testo, img, saved, likes });
 const savingsPosts = [
-  post("Claudio A.",      "15/07/26", "Cashback", "€9.99 refund",   "Coccolino Wonder wash 2+1"),
-  post("Francesco Rossi", "15/07/26", "Cashback", "50% refund",     "Cashback Sanremo Air Wick", "airwick"),
-  post("Giulia Bardelli", "14/07/26", "Cashback", "Request refund", "A SUMMER OF GARNIER MICELLAR CASHBACK", null, true),
+  post("Claudio A.",      "15/07/26", "Cashback", "€9.99 refund",   "Coccolino Wonder wash 2+1", null, false, 21),
+  post("Francesco Rossi", "15/07/26", "Cashback", "50% refund",     "Cashback Sanremo Air Wick", "airwick", false, 28),
+  post("Giulia Bardelli", "14/07/26", "Cashback", "Request refund", "A SUMMER OF GARNIER MICELLAR CASHBACK", null, true, 42),
   post("Elio Bencini",    "13/07/26", "Cashback", "€20.00 refund",  "CashBack SodaStream"),
   post("Sara Colombo",    "12/07/26", "Cashback", "€15.00 refund",  "Get rewarded for your wellness choice - Cashback", "meclon"),
   post("Matteo Luna",     "12/07/26", "Cashback", "€10.00 refund",  "CASHBACK NIVEA FACE 2026 - Try Luminous' anti-dark-spot effectiveness"),
-  post("Davide Russo",    "10/07/26", "Cashback", "€2.69 refund",   "SCOTTI TRY ME FOR FREE", "scotti"),
-  post("Luca Romano",     "09/07/26", "Cashback", "100% refund",    "COMPEED TRY ME FOR FREE", "compeed"),
-  post("Tom",             "19/06/26", "Coupons",  "€1.50 off",      "€1.50 coupons on Cameo Ristorante Grandissima pizza.", "cameo", true),
-  post("Marco Fabri",     "12/06/26", "Contests", "Win €30,000",    "Nescafé Dolce Gusto contest", "nescafe"),
+  post("Davide Russo",    "10/07/26", "Cashback", "€2.69 refund",   "SCOTTI TRY ME FOR FREE", "scotti", false, 23),
+  post("Luca Romano",     "09/07/26", "Cashback", "100% refund",    "COMPEED TRY ME FOR FREE", "compeed", false, 31),
+  post("Tom",             "19/06/26", "Coupons",  "€1.50 off",      "€1.50 coupons on Cameo Ristorante Grandissima pizza.", "cameo", true, 54),
+  post("Marco Fabri",     "12/06/26", "Contests", "Win €30,000",    "Nescafé Dolce Gusto contest", "nescafe", false, 8),
 ];
 
+// Recomendación con cupón (Figma 157:4991): solo sale en el empty state de Saved (y en Saved si la guardas)
+const couponPost = () => `
+  <article class="community-card community-card--coupon" data-post="${savingsPosts.length}" data-date="999999" data-likes="15" data-tipo="Coupons" data-saved="false">
+    <div class="community-card__header">
+      <span class="community-card__initials">FR</span>
+      <div class="community-card__who community-card__who--stack"><span class="community-card__name">Francesco Rossi</span><span class="community-card__date">Today at 7:30 PM</span></div>
+    </div>
+    <div class="community-card__img"><img src="img/savings/activia.jpg" alt=""><span class="tag tag--orange">Coupon</span></div>
+    <div class="community-card__desc">
+      <div class="community-card__text community-card__long">
+        <p>New promo code that gets you a special <b>€0.50 off coupon</b> on one pack of <b>Activia Fresh.</b></p>
+        <p>To get it, sign up on ViviDanone, go to the “Got a promo code?” box and enter this code: <b>FBOFFERFRESH</b></p>
+      </div>
+      <button class="community-card__more" aria-expanded="false">Show all</button>
+      <span class="community-card__expiry">Expires 10/15</span>
+    </div>
+    <div class="community-card__footer">
+      <div class="community-card__actions">
+        <button class="community-card__action"><span class="selection-box"><span class="icon" data-icon="like"></span></span>15</button>
+        <button class="community-card__action"><span class="selection-box"><span class="icon" data-icon="send"></span></span>6</button>
+      </div>
+      <button class="community-card__save" aria-label="Save">
+        <span class="selection-box"><span class="icon" data-icon="bookmark"></span></span>
+      </button>
+    </div>
+  </article>`;
+
+// Empty state de Saved: recomendaciones (índices de savingsPosts: Sara, Elio, Matteo) + el cupón
+const recommendedPosts = [4, 3, 5];
+
+// fecha "dd/mm/aa" -> número aammdd para poder ordenar
+const dateKey = d => +d.split("/").reverse().join("");
+
 // communityCard
-const communityCard = p => `
-  <article class="community-card" data-tipo="${p.tipo}" data-saved="${p.saved}">
+const communityCard = (p, i) => `
+  <article class="community-card" data-post="${i}" data-date="${dateKey(p.data)}" data-likes="${p.likes}" data-tipo="${p.tipo}" data-saved="${p.saved}">
     <div class="community-card__header">
       <img class="community-card__avatar" src="img/savings/avatar.png" alt="">
       <div class="community-card__who"><span class="community-card__name">${p.nome}</span><span class="community-card__date">${p.data}</span></div>
@@ -347,7 +380,7 @@ const communityCard = p => `
     </div>
     <div class="community-card__footer">
       <div class="community-card__actions">
-        <button class="community-card__action"><span class="selection-box"><span class="icon" data-icon="like"></span></span>15</button>
+        <button class="community-card__action"><span class="selection-box"><span class="icon" data-icon="like"></span></span>${p.likes}</button>
         <button class="community-card__action"><span class="selection-box"><span class="icon" data-icon="send"></span></span>6</button>
       </div>
       <button class="community-card__save ${p.saved ? "community-card__save--on" : ""}" aria-label="Save">
@@ -361,9 +394,17 @@ document.getElementById("view-savings").innerHTML = `
     <div class="cat-tabs savings__tabs">${savingsTabs.map(([t, ic]) =>
       `<button class="cat-tab ${t === "All" ? "cat-tab--selected" : ""}" data-filter="${t}" aria-pressed="${t === "All"}">${ic ? `<span class="icon icon--sm" data-icon="${ic}"></span>` : ""}${t}</button>`).join("")}</div>
     <div class="savings__sort">Sort by:
-      <button class="btn btn--ghost btn--small">Most recent <span class="icon icon--sm" data-icon="expandMore"></span></button>
+      <button class="btn btn--ghost btn--small" data-savings-sort aria-haspopup="dialog"><span data-savings-sort-label>Most recent</span> <span class="icon icon--sm" data-icon="expandMore"></span></button>
     </div>
-    <div class="savings__cards">${savingsPosts.map(communityCard).join("")}</div>
+    <div class="savings__cards">${savingsPosts.map(communityCard).join("")}${couponPost()}</div>
+    <div class="savings__nosaved" hidden>
+      <div class="savings__nosaved-msg">
+        <img src="img/savings/empty-saved.png" alt="" width="112" height="112">
+        <div><h2>You have no saved posts.</h2><p>Looks like you haven't saved anything yet! Tap the bookmarks to start saving content.</p></div>
+      </div>
+      <div class="section__text"><h2>Deals and discounts near you that you might like</h2></div>
+      ${recommendedPosts.map(i => communityCard(savingsPosts[i], i)).join("")}${couponPost()}
+    </div>
     <p class="savings__empty" hidden>No posts here yet.</p>
   </div>`;
 
@@ -379,31 +420,51 @@ document.querySelectorAll(".tab-line[data-view]").forEach(tab => tab.addEventLis
 // FILTROS de + Savings
 // All = todos · Saved = solo guardados (marcador rojo) · resto = posts cuyo badge coincide con el chip
 let filtroActivo = "All";
+const savingsList = document.querySelector("#view-savings .savings__cards");
 const applySavingsFilter = () => {
   let visibili = 0;
-  document.querySelectorAll("#view-savings .community-card").forEach(card => {
-    const show = filtroActivo === "All"
-      || (filtroActivo === "Saved" ? card.dataset.saved === "true" : card.dataset.tipo === filtroActivo);
+  savingsList.querySelectorAll(".community-card").forEach(card => {
+    const saved = card.dataset.saved === "true";
+    // el cupón de las recomendaciones solo forma parte de la lista si está guardado y se mira "Saved"
+    const show = card.classList.contains("community-card--coupon") ? filtroActivo === "Saved" && saved
+      : filtroActivo === "All" || (filtroActivo === "Saved" ? saved : card.dataset.tipo === filtroActivo);
     card.hidden = !show;
     if (show) visibili++;
   });
-  document.querySelector(".savings__empty").hidden = visibili > 0;
+  const noSaved = filtroActivo === "Saved" && visibili === 0;
+  document.querySelector(".savings__nosaved").hidden = !noSaved;
+  document.querySelector("#view-savings .savings__sort").hidden = noSaved;
+  savingsList.hidden = noSaved;
+  document.querySelector("#view-savings .savings__empty").hidden = noSaved || visibili > 0;
 };
+applySavingsFilter();
 document.querySelectorAll("#view-savings [data-filter]").forEach(chip => chip.addEventListener("click", () => {
   filtroActivo = chip.dataset.filter;
   document.querySelectorAll("#view-savings [data-filter]").forEach(c => {
     c.classList.toggle("cat-tab--selected", c === chip);
     c.setAttribute("aria-pressed", c === chip);
   });
+  const savedIcon = document.querySelector('#view-savings [data-filter="Saved"] .icon');
+  savedIcon.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONS[filtroActivo === "Saved" ? "bookmarkFill" : "bookmark"]}</svg>`;
   applySavingsFilter();
 }));
 
 // Guardar / quitar de guardados al pulsar el marcador
 document.querySelectorAll(".community-card__save").forEach(b => b.addEventListener("click", () => {
-  const on = b.classList.toggle("community-card__save--on");
-  b.closest(".community-card").dataset.saved = on;
-  b.querySelector(".icon").innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONS[on ? "bookmarkFill" : "bookmark"]}</svg>`;
+  const card = b.closest(".community-card");
+  const on = card.dataset.saved !== "true";
+  // la misma publicación puede estar en la lista y en las recomendaciones: se actualizan las dos
+  document.querySelectorAll(`#view-savings .community-card[data-post="${card.dataset.post}"]`).forEach(c => {
+    c.dataset.saved = on;
+    const save = c.querySelector(".community-card__save");
+    save.classList.toggle("community-card__save--on", on);
+    save.querySelector(".icon").innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONS[on ? "bookmarkFill" : "bookmark"]}</svg>`;
+  });
   if (filtroActivo === "Saved") applySavingsFilter(); // si quitas uno estando en Saved, desaparece
+}));
+document.querySelectorAll(".community-card__more").forEach(b => b.addEventListener("click", () => {
+  b.closest(".community-card").classList.add("is-expanded");
+  b.hidden = true;
 }));
 
 // Interacciones simples: seleccionar pestañas
@@ -1463,44 +1524,61 @@ document.addEventListener("keydown", e => {
   if (card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openViewer(card.dataset.viewer); }
 });
 
-// Bottom sheet "Sort by" de la categoría (Figma sheet 50:5181 + overlay 50:5180): sube desde abajo y oscurece el fondo.
-// Elegir una opción cambia la etiqueta del botón, reordena la rejilla (renderCategoryGrid) y cierra el sheet.
-const sortOptions = ["Suggested", "Most recent", "Expiring soon", "Alphabetical"];
-let sortSelected = 0;
-dialogs.insertAdjacentHTML("beforeend", `
-  <div class="sort-overlay" data-sortsheet aria-hidden="true">
-    <div class="sort-sheet" role="dialog" aria-modal="true" aria-labelledby="sort-title">
-      <div class="sheet__header">
-        <span class="sheet__handle" data-sort-close></span>
-        <button class="btn-icon sheet__close" data-sort-close aria-label="Close"><span class="icon" data-icon="close"></span></button>
-      </div>
-      <div class="sort-sheet__content">
-        <h2 id="sort-title" class="sort-sheet__title">Sort by</h2>
-        <div class="sort-sheet__list" role="radiogroup" aria-labelledby="sort-title">
-          ${sortOptions.map((o, i) => `<button class="sort-option" role="radio" aria-checked="${i === 0}" data-sort-option="${i}"><span class="sort-option__radio"></span>${o}</button>`).join("")}
+// Bottom sheets "Sort by" (categoría: Figma sheet 50:5181 + overlay 50:5180 · + Savings: 157:5441):
+// suben desde abajo y oscurecen el fondo. Elegir una opción cambia la etiqueta del botón, reordena y cierra.
+const createSortSheet = ({ id, options, trigger, label, onSelect }) => {
+  let selected = 0;
+  dialogs.insertAdjacentHTML("beforeend", `
+    <div class="sort-overlay" data-sortsheet="${id}" aria-hidden="true">
+      <div class="sort-sheet" role="dialog" aria-modal="true" aria-labelledby="sort-title-${id}">
+        <div class="sheet__header">
+          <span class="sheet__handle" data-sort-close></span>
+          <button class="btn-icon sheet__close" data-sort-close aria-label="Close"><span class="icon" data-icon="close"></span></button>
         </div>
+        <div class="sort-sheet__content">
+          <h2 id="sort-title-${id}" class="sort-sheet__title">Sort by</h2>
+          <div class="sort-sheet__list" role="radiogroup" aria-labelledby="sort-title-${id}">
+            ${options.map((o, i) => `<button class="sort-option" role="radio" aria-checked="${i === 0}" data-sort-option="${i}"><span class="sort-option__radio"></span>${o}</button>`).join("")}
+          </div>
+        </div>
+        <div class="sort-sheet__footer"></div>
       </div>
-      <div class="sort-sheet__footer"></div>
-    </div>
-  </div>`);
-const sortSheet = dialogs.querySelector("[data-sortsheet]");
-const setSortSheet = open => {
-  sortSheet.classList.toggle("is-open", open);
-  sortSheet.setAttribute("aria-hidden", !open);
-  if (open) sortSheet.querySelector(`[data-sort-option="${sortSelected}"]`).focus({ preventScroll: true });
+    </div>`);
+  const sheet = dialogs.querySelector(`[data-sortsheet="${id}"]`);
+  const setOpen = open => {
+    sheet.classList.toggle("is-open", open);
+    sheet.setAttribute("aria-hidden", !open);
+    if (open) sheet.querySelector(`[data-sort-option="${selected}"]`).focus({ preventScroll: true });
+  };
+  document.querySelectorAll(trigger).forEach(b => b.addEventListener("click", () => setOpen(true)));
+  sheet.addEventListener("click", e => {
+    if (e.target === sheet || e.target.closest("[data-sort-close]")) return setOpen(false);
+    const opt = e.target.closest("[data-sort-option]");
+    if (!opt) return;
+    selected = +opt.dataset.sortOption;
+    sheet.querySelectorAll("[data-sort-option]").forEach(o => o.setAttribute("aria-checked", o === opt));
+    document.querySelectorAll(label).forEach(l => l.textContent = options[selected]);
+    onSelect(selected);
+    setTimeout(() => setOpen(false), 150);
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && sheet.classList.contains("is-open")) setOpen(false); });
 };
-document.querySelectorAll("[data-sort-open]").forEach(b => b.addEventListener("click", () => setSortSheet(true)));
-sortSheet.addEventListener("click", e => {
-  if (e.target === sortSheet || e.target.closest("[data-sort-close]")) return setSortSheet(false);
-  const opt = e.target.closest("[data-sort-option]");
-  if (!opt) return;
-  sortSelected = +opt.dataset.sortOption;
-  sortSheet.querySelectorAll("[data-sort-option]").forEach(o => o.setAttribute("aria-checked", o === opt));
-  document.querySelectorAll("[data-sort-label]").forEach(l => l.textContent = sortOptions[sortSelected]);
-  renderCategoryGrid(sortSelected);
-  setTimeout(() => setSortSheet(false), 150);
+
+createSortSheet({
+  id: "category", options: ["Suggested", "Most recent", "Expiring soon", "Alphabetical"],
+  trigger: "[data-sort-open]", label: "[data-sort-label]", onSelect: renderCategoryGrid,
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && sortSheet.classList.contains("is-open")) setSortSheet(false); });
+// + Savings: Most recent (por defecto) = de más nueva a más antigua · Most voted = de más a menos "likes"
+// (con los mismos likes, primero la más reciente)
+const sortSavings = idx => [...savingsList.children]
+  .sort((a, b) => (idx === 1 ? b.dataset.likes - a.dataset.likes : 0) || b.dataset.date - a.dataset.date || a.dataset.post - b.dataset.post)
+  .forEach(card => savingsList.appendChild(card));
+sortSavings(0);
+createSortSheet({
+  id: "savings", options: ["Most recent", "Most voted"],
+  trigger: "[data-savings-sort]", label: "[data-savings-sort-label]",
+  onSelect: sortSavings,
+});
 
 // =========================================================
 // BOTTOM NAV — cambiar de página (Home ↔ Favorites ↔ My cards ↔ My list ↔ Profile)

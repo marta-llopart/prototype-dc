@@ -383,6 +383,34 @@ img { display: block; }
 .community-card__save { background: none; border: none; cursor: pointer; padding: 0; }
 .community-card__save--on .selection-box { color: var(--color-content-action-primary-selected); }
 .community-card[hidden] { display: none; }
+/* [hidden] frente a los display:flex */
+.savings__sort[hidden], .savings__cards[hidden], .savings__nosaved[hidden] { display: none; }
+/* Empty state de Saved (Figma 157:4970) + recomendaciones */
+.savings__nosaved { display: flex; flex-direction: column; gap: var(--spacing-xl); }
+.savings__nosaved-msg { display: flex; align-items: center; gap: var(--spacing-md); color: var(--color-content-subdued); }
+.savings__nosaved-msg img { flex-shrink: 0; }
+.savings__nosaved-msg div { display: flex; flex-direction: column; gap: var(--spacing-xs); }
+.savings__nosaved-msg h2 { font: var(--text-xl-bold); }
+.savings__nosaved-msg p { font: var(--text-md); }
+/* communityCard con cupón */
+.community-card--coupon .community-card__header { align-items: flex-start; padding: var(--spacing-xl); }
+.community-card__initials {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--color-border-callout-01-start); color: var(--color-content-oninverse); font: var(--text-md-bold);
+  background: linear-gradient(135deg, var(--color-surface-callout-01-start) 0%, var(--color-surface-callout-01-middle) 42%, var(--color-surface-callout-01-end) 100%);
+}
+.community-card__who--stack { flex-direction: column; align-items: flex-start; gap: var(--spacing-xs); }
+.community-card__who--stack .community-card__name { flex: none; }
+.community-card--coupon .community-card__img { position: relative; }
+.community-card__img .tag { position: absolute; top: var(--spacing-md); right: var(--spacing-xl); }
+.community-card--coupon .community-card__desc { gap: var(--spacing-xs); }
+.community-card__long { gap: 0; }
+.community-card__long p { margin: 0; }
+.community-card:not(.is-expanded) .community-card__long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.community-card__more { background: none; border: none; padding: 0; cursor: pointer; font: var(--text-sm-bold); color: var(--color-content-action-ghost-default); }
+.community-card__more[hidden] { display: none; }
+.community-card__expiry { font: var(--text-xs); color: var(--color-content-subdued); }
 .savings__empty { padding: var(--spacing-3xl) 0; text-align: center; font: var(--text-md); color: var(--color-content-subdued); }
 
 /* =========================================================
